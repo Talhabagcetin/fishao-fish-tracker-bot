@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+import cv2
 import numpy as np
 
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp"
@@ -18,6 +19,7 @@ _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
 _LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-Z][a-z])")
+_MISSING_SPACE_PATTERN = re.compile(r"([a-z])([A-Z])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
 
@@ -30,6 +32,7 @@ def parse_fish_name(texts: list[str]) -> str:
     cleaned = _CAUGHT_SUFFIX_PATTERN.sub("", joined).strip(" -:!|+*")
     cleaned = _LEADING_ARTIFACT_PATTERN.sub("", cleaned)
     cleaned = _LEADING_NON_ALPHA_PATTERN.sub("", cleaned)
+    cleaned = _MISSING_SPACE_PATTERN.sub(r"\1 \2", cleaned)
     return cleaned.strip(" -:!|+*")
 
 
@@ -68,14 +71,42 @@ def _to_int(raw_num: str) -> int:
     return int(digits) if digits else 0
 
 
+def _preprocess_gold_text(bgr: np.ndarray, pad: int = 10, stretch_x: float = 1.0) -> np.ndarray:
+    """Tightly crop around FISHAO's yellow/gold outlined text and optionally widen it.
+
+    Horizontal stretching (e.g. 1.25x) separates cramped condensed letters ('i', 'l', 'e')
+    and word spaces so the CTC recognizer doesn't drop thin characters or merge words.
+    """
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(
+        hsv,
+        np.array([14, 100, 140], dtype=np.uint8),
+        np.array([42, 255, 255], dtype=np.uint8),
+    )
+    ys, xs = np.where(mask > 0)
+    if xs.size >= 10:
+        h, w = bgr.shape[:2]
+        x0 = max(0, int(xs.min()) - pad)
+        x1 = min(w, int(xs.max()) + pad + 1)
+        y0 = max(0, int(ys.min()) - pad)
+        y1 = min(h, int(ys.max()) + pad + 1)
+        cropped = bgr[y0:y1, x0:x1]
+    else:
+        cropped = bgr
+
+    if stretch_x != 1.0 and cropped.size > 0:
+        return cv2.resize(cropped, None, fx=stretch_x, fy=1.0, interpolation=cv2.INTER_CUBIC)
+    return cropped
+
+
 class FishOCRReader:
-    """Ultra-fast offline OCR reader using batched rapidocr-onnxruntime recognition (~17ms)."""
+    """Ultra-fast offline OCR reader using batched rapidocr-onnxruntime recognition (~20ms)."""
 
     def __init__(self) -> None:
         self._engine = None
 
     def warmup(self) -> None:
-        """Preload ONNX model on background thread so even the first catch takes ~17ms."""
+        """Preload ONNX model on background thread so even the first catch is fast."""
         self._ensure_engine()
         dummy = np.zeros((32, 128, 3), dtype=np.uint8)
         self._engine.text_recognizer([dummy])
@@ -91,17 +122,17 @@ class FishOCRReader:
         name_bgr: Optional[np.ndarray],
         exp_bgr: Optional[np.ndarray],
     ) -> tuple[str, int]:
-        """Read (fish_name, exp) in a single batched recognition call (~17ms)."""
+        """Read (fish_name, exp) in a single batched recognition call (~20ms)."""
         batch: list[np.ndarray] = []
         name_idx: Optional[int] = None
         exp_idx: Optional[int] = None
 
         if name_bgr is not None and name_bgr.size > 0:
             name_idx = len(batch)
-            batch.append(name_bgr)
+            batch.append(_preprocess_gold_text(name_bgr, pad=12, stretch_x=1.25))
         if exp_bgr is not None and exp_bgr.size > 0:
             exp_idx = len(batch)
-            batch.append(exp_bgr)
+            batch.append(_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15))
 
         if not batch:
             return "", 0

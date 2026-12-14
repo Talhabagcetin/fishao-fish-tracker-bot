@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import difflib
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -55,14 +56,38 @@ class SessionTracker:
 
     def update_event_ocr(self, event_id: int, fish_name: str, exp: int) -> bool:
         """Attach asynchronously read fish name and EXP to a recorded catch event."""
+        canonical_name = self._normalize_fish_name(fish_name) if fish_name else ""
         for event in reversed(self.history):
             if event.event_id == event_id:
-                if fish_name:
-                    event.fish_name = fish_name
+                if canonical_name:
+                    event.fish_name = canonical_name
                 if exp > 0:
                     event.exp = int(exp)
                 return True
         return False
+
+    def _normalize_fish_name(self, name: str) -> str:
+        """Merge minor 1-2 char OCR typos with an already seen fish name in this session."""
+        cleaned = name.strip()
+        if not cleaned:
+            return ""
+        existing = {e.fish_name for e in self.history if e.fish_name}
+        best_match = ""
+        best_ratio = 0.0
+        for candidate in existing:
+            ratio = difflib.SequenceMatcher(None, cleaned.lower(), candidate.lower()).ratio()
+            if ratio > best_ratio:
+                best_ratio = ratio
+                best_match = candidate
+        if best_ratio >= 0.86 and best_match:
+            # Keep whichever spelling is longer (less likely to have a dropped letter)
+            if len(cleaned) > len(best_match):
+                for e in self.history:
+                    if e.fish_name == best_match:
+                        e.fish_name = cleaned
+                return cleaned
+            return best_match
+        return cleaned
 
     def adjust_count(self, stars: int, delta: int) -> None:
         if stars not in self.counts:

@@ -174,9 +174,10 @@ class TestOCRParsers(unittest.TestCase):
             "Blue-Green Chromis",
         )
         self.assertEqual(parse_fish_name(["t*Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
-        # Glued CAUGHT, trailing junk after CAUGHT, or OCR typos in CAUGHT
+        # Glued CAUGHT, trailing junk after CAUGHT, missing word space, or OCR typos in CAUGHT
         self.assertEqual(parse_fish_name(["CarpCAUGHT!"]), "Carp")
         self.assertEqual(parse_fish_name(["Red-striped Goby CAUGHT! x"]), "Red-striped Goby")
+        self.assertEqual(parse_fish_name(["Red-stripedGoby CAUGHT!"]), "Red-striped Goby")
         self.assertEqual(parse_fish_name(["Blue-Green Chromis CAUGHI!"]), "Blue-Green Chromis")
         self.assertEqual(parse_fish_name(["Lemonpeel Angelfish CAUGNT"]), "Lemonpeel Angelfish")
 
