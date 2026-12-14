@@ -76,7 +76,7 @@ class AppConfig:
     def get_name_roi(self) -> Optional[ROI]:
         if self.popup_roi is None:
             return None
-        return self.popup_roi.sub_roi(0.03, 0.00, 0.95, 0.12)
+        return self.popup_roi.sub_roi(0.08, 0.015, 0.92, 0.115)
 
     def get_exp_roi(self) -> Optional[ROI]:
         if self.popup_roi is None:

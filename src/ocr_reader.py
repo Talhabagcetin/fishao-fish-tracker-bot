@@ -9,6 +9,10 @@ import numpy as np
 _EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp)\b", re.IGNORECASE)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
 _CAUGHT_SUFFIX_PATTERN = re.compile(r"\s*caught[!.\s]*$", re.IGNORECASE)
+_LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
+# Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
+# e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
+_LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-Z][a-z])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
 
@@ -18,8 +22,10 @@ def parse_fish_name(texts: list[str]) -> str:
         return ""
     joined = " ".join(t.strip() for t in texts if t and t.strip())
     joined = re.sub(r"\s+", " ", joined).strip()
-    cleaned = _CAUGHT_SUFFIX_PATTERN.sub("", joined).strip(" -:!|")
-    return cleaned
+    cleaned = _CAUGHT_SUFFIX_PATTERN.sub("", joined).strip(" -:!|+*")
+    cleaned = _LEADING_ARTIFACT_PATTERN.sub("", cleaned)
+    cleaned = _LEADING_NON_ALPHA_PATTERN.sub("", cleaned)
+    return cleaned.strip(" -:!|+*")
 
 
 def parse_exp(texts: list[str]) -> int:

@@ -163,6 +163,17 @@ class TestOCRParsers(unittest.TestCase):
             "Lemonpeel Angelfish",
         )
         self.assertEqual(parse_fish_name(["Red", "Snapper CAUGHT"]), "Red Snapper")
+        # Leading OCR noise from popup border/sparkle artifacts
+        self.assertEqual(parse_fish_name(["+Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
+        self.assertEqual(
+            parse_fish_name(["1sLemonpeel Angelfish CAUGHT!"]),
+            "Lemonpeel Angelfish",
+        )
+        self.assertEqual(
+            parse_fish_name(["t* Blue-Green Chromis CAUGHT!"]),
+            "Blue-Green Chromis",
+        )
+        self.assertEqual(parse_fish_name(["t*Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)
