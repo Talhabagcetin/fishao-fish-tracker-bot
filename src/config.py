@@ -81,7 +81,7 @@ class AppConfig:
     def get_exp_roi(self) -> Optional[ROI]:
         if self.popup_roi is None:
             return None
-        return self.popup_roi.sub_roi(0.66, 0.79, 0.98, 0.98)
+        return self.popup_roi.sub_roi(0.66, 0.85, 0.98, 0.99)
 
     def save(self, path: Path = DEFAULT_CONFIG_PATH) -> None:
         data = asdict(self)

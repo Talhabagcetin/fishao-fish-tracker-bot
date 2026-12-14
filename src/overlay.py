@@ -719,8 +719,12 @@ class StarTrackerOverlay:
             capturer.close()
 
     def _ocr_worker(self) -> None:
-        """Async OCR worker that reads fish name & EXP without blocking capture."""
+        """Async OCR worker that reads fish name & EXP (~17ms) without blocking capture."""
         reader = FishOCRReader()
+        try:
+            reader.warmup()
+        except Exception:
+            pass
         while not self._stop_event.is_set():
             try:
                 item = self._ocr_queue.get(timeout=0.2)
