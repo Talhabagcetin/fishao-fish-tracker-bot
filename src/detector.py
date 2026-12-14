@@ -105,21 +105,34 @@ class TrackerState(Enum):
 class CatchStateMachine:
     """Debounces frame-by-frame star counts so each catch popup is counted exactly once.
 
-    Handles sequential star pop-in animations (e.g. 1 -> 2 -> 3 -> 4) by waiting
-    until the star count remains stable for `settle_seconds` before recording.
+    - Handles sequential star pop-in animations (e.g. 1 -> 2 -> 3 -> 4) by waiting
+      until the star count remains stable for `settle_seconds` before recording.
+    - Also handles ultra-fast manual popup closes: if stars were visible for at least
+      `min_presence_seconds` and then disappear before `settle_seconds`, it immediately
+      records the peak star count observed instead of dropping the catch.
     """
 
-    def __init__(self, settle_seconds: float = 0.45, reset_seconds: float = 0.50) -> None:
+    def __init__(
+        self,
+        settle_seconds: float = 0.08,
+        reset_seconds: float = 0.08,
+        min_presence_seconds: float = 0.025,
+    ) -> None:
         self.settle_seconds = settle_seconds
         self.reset_seconds = reset_seconds
+        self.min_presence_seconds = min_presence_seconds
         self.state = TrackerState.IDLE
         self._candidate_stars: int = 0
+        self._peak_stars: int = 0
+        self._first_seen_at: Optional[float] = None
         self._stable_since: Optional[float] = None
         self._zero_since: Optional[float] = None
 
     def reset(self) -> None:
         self.state = TrackerState.IDLE
         self._candidate_stars = 0
+        self._peak_stars = 0
+        self._first_seen_at = None
         self._stable_since = None
         self._zero_since = None
 
@@ -136,14 +149,26 @@ class CatchStateMachine:
             if stars > 0:
                 self.state = TrackerState.PENDING
                 self._candidate_stars = stars
+                self._peak_stars = stars
+                self._first_seen_at = ts
                 self._stable_since = ts
                 self._zero_since = None
             return None
 
         if self.state == TrackerState.PENDING:
             if stars == 0:
+                confirmed: Optional[int] = None
+                if (
+                    self._first_seen_at is not None
+                    and self._peak_stars > 0
+                    and (ts - self._first_seen_at) >= self.min_presence_seconds
+                ):
+                    confirmed = self._peak_stars
                 self.reset()
-                return None
+                return confirmed
+
+            if stars > self._peak_stars:
+                self._peak_stars = stars
 
             if stars != self._candidate_stars:
                 self._candidate_stars = stars
@@ -151,7 +176,7 @@ class CatchStateMachine:
                 return None
 
             if self._stable_since is not None and (ts - self._stable_since) >= self.settle_seconds:
-                confirmed = self._candidate_stars
+                confirmed = self._peak_stars
                 self.state = TrackerState.RECORDED
                 self._zero_since = None
                 return confirmed

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import queue
+import threading
+import time
 import tkinter as tk
 from tkinter import messagebox
 from typing import Optional
@@ -90,10 +93,10 @@ class CalibrationWindow:
         self._add_slider(controls, "Val Min", self.var_v_min, 0, 255, self._apply_settings)
 
         self.var_poll_ms = tk.IntVar(value=self.config.detector.poll_interval_ms)
-        self._add_slider(controls, "Tarama (ms)", self.var_poll_ms, 15, 150, self._apply_settings)
+        self._add_slider(controls, "Tarama (ms)", self.var_poll_ms, 5, 100, self._apply_settings)
 
         self.var_settle_ms = tk.IntVar(value=int(round(self.config.detector.settle_seconds * 1000)))
-        self._add_slider(controls, "Onay (ms)", self.var_settle_ms, 30, 500, self._apply_settings)
+        self._add_slider(controls, "Onay (ms)", self.var_settle_ms, 20, 400, self._apply_settings)
 
     def _add_slider(
         self,
@@ -186,21 +189,31 @@ class StarTrackerOverlay:
         self.root = root
         self.config = AppConfig.load()
         self.session = SessionTracker(self.config.sessions_dir)
-        self.capturer = ScreenCapturer()
         self.detector = StarDetector(self.config.detector)
         self.state_machine = CatchStateMachine(
             settle_seconds=self.config.detector.settle_seconds,
             reset_seconds=self.config.detector.reset_seconds,
+            min_presence_seconds=self.config.detector.min_presence_seconds,
         )
 
         self.running = self.config.roi is not None
         self._calibration_win: Optional[CalibrationWindow] = None
-        self._drag_x = 0
-        self._drag_y = 0
+        self._cal_open: bool = False
+        self._stop_event = threading.Event()
+        self._state_lock = threading.Lock()
+        self._catch_queue: queue.Queue[int] = queue.Queue()
+        self._latest_preview: Optional[tuple[np.ndarray, DetectionResult, TrackerState]] = None
+        self._last_error: Optional[str] = None
 
         self._build_ui()
         self._refresh_stats()
-        self._schedule_poll()
+
+        self._worker_thread = threading.Thread(
+            target=self._capture_worker, name="star-capture-worker", daemon=True
+        )
+        self._worker_thread.start()
+
+        self._schedule_ui_sync()
         self._schedule_clock()
 
     def _build_ui(self) -> None:
@@ -461,11 +474,14 @@ class StarTrackerOverlay:
             self.config,
             on_change=self._on_detector_config_changed,
         )
+        self._cal_open = True
 
     def _on_detector_config_changed(self) -> None:
-        self.detector = StarDetector(self.config.detector)
-        self.state_machine.settle_seconds = self.config.detector.settle_seconds
-        self.state_machine.reset_seconds = self.config.detector.reset_seconds
+        with self._state_lock:
+            self.detector = StarDetector(self.config.detector)
+            self.state_machine.settle_seconds = self.config.detector.settle_seconds
+            self.state_machine.reset_seconds = self.config.detector.reset_seconds
+            self.state_machine.min_presence_seconds = self.config.detector.min_presence_seconds
 
     def _undo_last(self) -> None:
         removed = self.session.undo_last()
@@ -497,33 +513,75 @@ class StarTrackerOverlay:
         self.lbl_timer.configure(text=self.session.elapsed_formatted())
         self.root.after(1000, self._schedule_clock)
 
-    def _schedule_poll(self) -> None:
-        if self.config.roi is not None and (
-            self.running or (self._calibration_win and self._calibration_win.is_open())
-        ):
+    def _capture_worker(self) -> None:
+        """High-frequency background capture & detection loop (~125 FPS)."""
+        capturer = ScreenCapturer()
+        try:
+            while not self._stop_event.is_set():
+                t0 = time.perf_counter()
+                roi = self.config.roi
+                is_running = self.running
+                cal_open = self._cal_open
+
+                if roi is not None and (is_running or cal_open):
+                    try:
+                        frame = capturer.grab_bgr(roi)
+                        with self._state_lock:
+                            result = self.detector.detect(frame)
+                            if is_running:
+                                confirmed = self.state_machine.update(result.stars)
+                                if confirmed is not None:
+                                    self._catch_queue.put(confirmed)
+                            if cal_open:
+                                self._latest_preview = (frame, result, self.state_machine.state)
+                            self._last_error = None
+                    except Exception as exc:
+                        with self._state_lock:
+                            self._last_error = str(exc)
+
+                interval_s = max(0.004, self.config.detector.poll_interval_ms / 1000.0)
+                elapsed = time.perf_counter() - t0
+                sleep_time = interval_s - elapsed
+                if sleep_time > 0:
+                    time.sleep(sleep_time)
+        finally:
+            capturer.close()
+
+    def _schedule_ui_sync(self) -> None:
+        updated = False
+        while True:
             try:
-                frame = self.capturer.grab_bgr(self.config.roi)
-                result = self.detector.detect(frame)
+                stars = self._catch_queue.get_nowait()
+            except queue.Empty:
+                break
+            self.session.record_catch(stars, source="auto")
+            updated = True
 
-                if self.running:
-                    confirmed = self.state_machine.update(result.stars)
-                    if confirmed is not None:
-                        self.session.record_catch(confirmed, source="auto")
-                        self._refresh_stats()
+        if updated:
+            self._refresh_stats()
 
-                if self._calibration_win and self._calibration_win.is_open():
-                    self._calibration_win.update_preview(
-                        frame, result, self.state_machine.state
-                    )
-            except Exception as exc:
-                self.lbl_status.configure(text=f"Hata: {exc}")
+        with self._state_lock:
+            preview = self._latest_preview
+            self._latest_preview = None
+            err = self._last_error
 
-        self.root.after(self.config.detector.poll_interval_ms, self._schedule_poll)
+        if err:
+            self.lbl_status.configure(text=f"Hata: {err}")
+
+        self._cal_open = bool(self._calibration_win and self._calibration_win.is_open())
+        if preview is not None and self._cal_open and self._calibration_win is not None:
+            frame, result, state = preview
+            self._calibration_win.update_preview(frame, result, state)
+
+        if not self._stop_event.is_set():
+            self.root.after(33, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
+        self._stop_event.set()
+        if self._worker_thread.is_alive():
+            self._worker_thread.join(timeout=0.5)
         # Persist overlay position
         self.config.overlay_x = self.root.winfo_x()
         self.config.overlay_y = self.root.winfo_y()
         self.config.save()
-        self.capturer.close()
         self.root.destroy()

@@ -88,6 +88,31 @@ class TestCatchStateMachine(unittest.TestCase):
         self.assertIsNone(sm.update(5, now=12.0))
         self.assertEqual(sm.update(5, now=12.45), 5)
 
+    def test_ultra_fast_popup_close_still_records_catch(self) -> None:
+        sm = CatchStateMachine(
+            settle_seconds=0.08,
+            reset_seconds=0.08,
+            min_presence_seconds=0.025,
+        )
+        # Popup appears for only 40ms (faster than settle_seconds=80ms) and closes
+        self.assertIsNone(sm.update(3, now=1.000))
+        self.assertIsNone(sm.update(3, now=1.020))
+        self.assertIsNone(sm.update(3, now=1.035))
+        # User closes popup at 1.040 -> confirmed immediately as 3 stars!
+        self.assertEqual(sm.update(0, now=1.040), 3)
+        self.assertEqual(sm.state, TrackerState.IDLE)
+
+    def test_single_frame_glitch_is_ignored(self) -> None:
+        sm = CatchStateMachine(
+            settle_seconds=0.08,
+            reset_seconds=0.08,
+            min_presence_seconds=0.025,
+        )
+        self.assertIsNone(sm.update(2, now=1.000))
+        # Disappears after 10ms (< 25ms) -> treated as flicker, ignored
+        self.assertIsNone(sm.update(0, now=1.010))
+        self.assertEqual(sm.state, TrackerState.IDLE)
+
 
 class TestSessionTracker(unittest.TestCase):
     def test_record_undo_adjust_and_export(self) -> None:
