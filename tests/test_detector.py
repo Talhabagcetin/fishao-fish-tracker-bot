@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from src.config import DetectorConfig
+from src.detector import CatchStateMachine, StarDetector, TrackerState
+from src.session import SessionTracker
+
+
+def make_synthetic_stars(lit_count: int, width: int = 250, height: int = 50) -> np.ndarray:
+    """Create a synthetic BGR image with `lit_count` gold stars and (5 - lit_count) gray slots."""
+    img = np.full((height, width, 3), (35, 35, 40), dtype=np.uint8)
+    slot_w = width // 5
+    gold_bgr = (30, 210, 250)   # Bright yellow/gold in BGR
+    empty_bgr = (70, 70, 75)    # Dark gray unlit star
+
+    for i in range(5):
+        cx = i * slot_w + slot_w // 2
+        cy = height // 2
+        color = gold_bgr if i < lit_count else empty_bgr
+        cv2.circle(img, (cx, cy), min(slot_w, height) // 3, color, -1)
+    return img
+
+
+class TestStarDetector(unittest.TestCase):
+    def setUp(self) -> None:
+        self.detector = StarDetector(DetectorConfig())
+
+    def test_detects_zero_to_five_stars_slots_mode(self) -> None:
+        for expected in range(6):
+            frame = make_synthetic_stars(expected)
+            res = self.detector.detect(frame)
+            self.assertEqual(res.stars, expected, f"Expected {expected}, got {res.stars}")
+
+    def test_rejects_non_contiguous_noise(self) -> None:
+        # Only slot 3 (index 2) has gold, slot 0 is dark -> should return 0
+        img = np.full((50, 250, 3), (35, 35, 40), dtype=np.uint8)
+        cv2.circle(img, (125, 25), 14, (30, 210, 250), -1)
+        res = self.detector.detect(img)
+        self.assertEqual(res.stars, 0)
+
+    def test_contours_mode(self) -> None:
+        cfg = DetectorConfig(mode="contours")
+        detector = StarDetector(cfg)
+        for expected in range(6):
+            frame = make_synthetic_stars(expected)
+            res = detector.detect(frame)
+            self.assertEqual(res.stars, expected)
+
+
+class TestCatchStateMachine(unittest.TestCase):
+    def test_sequential_animation_counted_once(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.40, reset_seconds=0.50)
+
+        # Idle frames
+        self.assertIsNone(sm.update(0, now=0.0))
+        # Star animation popping in: 1 -> 2 -> 3 -> 4
+        self.assertIsNone(sm.update(1, now=1.0))
+        self.assertIsNone(sm.update(2, now=1.1))
+        self.assertIsNone(sm.update(3, now=1.2))
+        self.assertIsNone(sm.update(4, now=1.3))
+        # Not yet settled (only 0.2s elapsed since 1.3)
+        self.assertIsNone(sm.update(4, now=1.5))
+        # Settled at 1.75 (0.45s >= 0.40s) -> confirmed 4 stars!
+        self.assertEqual(sm.update(4, now=1.75), 4)
+        self.assertEqual(sm.state, TrackerState.RECORDED)
+
+        # Popup stays open for 10 seconds -> must NOT double-count
+        for t in (2.0, 3.0, 5.0, 10.0):
+            self.assertIsNone(sm.update(4, now=t))
+
+        # Popup disappears briefly (0.2s) then reappears -> still RECORDED
+        self.assertIsNone(sm.update(0, now=10.5))
+        self.assertIsNone(sm.update(4, now=10.7))
+        self.assertEqual(sm.state, TrackerState.RECORDED)
+
+        # Popup disappears continuously for >= 0.50s -> back to IDLE
+        self.assertIsNone(sm.update(0, now=11.0))
+        self.assertIsNone(sm.update(0, now=11.55))
+        self.assertEqual(sm.state, TrackerState.IDLE)
+
+        # Next catch (5 stars) is recorded cleanly
+        self.assertIsNone(sm.update(5, now=12.0))
+        self.assertEqual(sm.update(5, now=12.45), 5)
+
+
+class TestSessionTracker(unittest.TestCase):
+    def test_record_undo_adjust_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tracker = SessionTracker(sessions_dir=tmp)
+            tracker.record_catch(3)
+            tracker.record_catch(5)
+            tracker.record_catch(5)
+            self.assertEqual(tracker.total, 3)
+            self.assertEqual(tracker.counts[5], 2)
+            self.assertAlmostEqual(tracker.average_stars, 13 / 3)
+
+            undone = tracker.undo_last()
+            self.assertIsNotNone(undone)
+            self.assertEqual(tracker.counts[5], 1)
+            self.assertEqual(tracker.total, 2)
+
+            tracker.adjust_count(1, 2)
+            self.assertEqual(tracker.counts[1], 2)
+            tracker.adjust_count(1, -1)
+            self.assertEqual(tracker.counts[1], 1)
+
+            json_path, csv_path = tracker.export_session()
+            self.assertTrue(Path(json_path).exists())
+            self.assertTrue(Path(csv_path).exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

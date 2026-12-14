@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local config & session logs
+config.json
+sessions/
+debug_captures/
+
+# IDE
+.vscode/
+.idea/
