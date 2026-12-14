@@ -191,6 +191,9 @@ class TestOCRParsers(unittest.TestCase):
         self.assertEqual(parse_fish_name(["Red-stripedGoby CAUGHT!"]), "Red-striped Goby")
         self.assertEqual(parse_fish_name(["Blue-Green Chromis CAUGHI!"]), "Blue-Green Chromis")
         self.assertEqual(parse_fish_name(["Lemonpeel Angelfish CAUGNT"]), "Lemonpeel Angelfish")
+        # Turkish suffix + tiny 2-char noise rejection
+        self.assertEqual(parse_fish_name(["Sazan YAKALANDI!"]), "Sazan")
+        self.assertEqual(parse_fish_name(["ML"]), "")
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)

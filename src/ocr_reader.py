@@ -9,10 +9,9 @@ import numpy as np
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp"
 _EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp)\b", re.IGNORECASE)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
-# Matches "CAUGHT!", "CAUGHT", glued "GobyCAUGHT!", trailing junk "CAUGHT! x",
-# and common OCR typos like "CAUGHI", "CAUGNT", "CAUCHT", "GAUGHT"
+# Matches English "CAUGHT!" / OCR typos and Turkish "YAKALANDI!" / "AKALANDI" + trailing junk
 _CAUGHT_SUFFIX_PATTERN = re.compile(
-    r"\s*(?:[cg]au(?:gh|gn|gm|ch|g)[ti1l]?|caught).*$",
+    r"\s*(?:[cg]au(?:gh|gn|gm|ch|g)[ti1l]?|caught|y?akaland[iı1l]?).*$",
     re.IGNORECASE,
 )
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
@@ -33,7 +32,11 @@ def parse_fish_name(texts: list[str]) -> str:
     cleaned = _LEADING_ARTIFACT_PATTERN.sub("", cleaned)
     cleaned = _LEADING_NON_ALPHA_PATTERN.sub("", cleaned)
     cleaned = _MISSING_SPACE_PATTERN.sub(r"\1 \2", cleaned)
-    return cleaned.strip(" -:!|+*")
+    cleaned = cleaned.strip(" -:!|+*")
+    # Reject 1-2 char OCR noise like "ML"
+    if len(cleaned) < 3:
+        return ""
+    return cleaned
 
 
 def parse_exp(texts: list[str]) -> int:
