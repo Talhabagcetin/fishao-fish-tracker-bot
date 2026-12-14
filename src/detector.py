@@ -41,6 +41,18 @@ class StarDetector:
 
         slot_ratios = self._compute_slot_ratios(mask)
 
+        # Guard against non-popup yellow map/sand/UI false positives:
+        # FISHAO catch popups always have a light cream background behind the 5 stars.
+        if self.config.require_cream_bg:
+            cream_mask = cv2.inRange(
+                hsv,
+                np.array([10, 5, 195], dtype=np.uint8),
+                np.array([45, 80, 255], dtype=np.uint8),
+            )
+            cream_ratio = float(np.count_nonzero(cream_mask)) / float(cream_mask.size)
+            if cream_ratio < self.config.min_cream_bg_ratio:
+                return DetectionResult(stars=0, slot_ratios=slot_ratios, mask=mask)
+
         if self.config.mode == "contours":
             stars = self._count_contours(mask)
         else:
@@ -65,6 +77,10 @@ class StarDetector:
         return ratios
 
     def _count_slots(self, slot_ratios: list[float]) -> int:
+        # Solid yellow background (e.g. sand/map/UI > 65% yellow) is never a star icon
+        if any(ratio > self.config.slot_gold_max for ratio in slot_ratios):
+            return 0
+
         lit = [ratio >= self.config.slot_gold_threshold for ratio in slot_ratios]
         if not any(lit):
             return 0
@@ -94,6 +110,20 @@ class StarDetector:
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         valid = [c for c in contours if cv2.contourArea(c) >= min_area]
         return min(len(valid), 5)
+
+
+def is_fishdex_button_visible(bgr_frame: np.ndarray, min_green_ratio: float = 0.35) -> bool:
+    """Confirm the FISHAO catch popup is actually open by checking the green VIEW IN FISHDEX button."""
+    if bgr_frame is None or bgr_frame.size == 0:
+        return False
+    hsv = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2HSV)
+    green_mask = cv2.inRange(
+        hsv,
+        np.array([35, 100, 100], dtype=np.uint8),
+        np.array([80, 255, 255], dtype=np.uint8),
+    )
+    ratio = float(np.count_nonzero(green_mask)) / float(green_mask.size)
+    return ratio >= min_green_ratio
 
 
 class TrackerState(Enum):

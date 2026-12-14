@@ -13,7 +13,13 @@ from PIL import Image, ImageTk
 
 from .capture import ScreenCapturer
 from .config import AppConfig, ROI
-from .detector import CatchStateMachine, DetectionResult, StarDetector, TrackerState
+from .detector import (
+    CatchStateMachine,
+    DetectionResult,
+    StarDetector,
+    TrackerState,
+    is_fishdex_button_visible,
+)
 from .ocr_reader import FishOCRReader
 from .roi_selector import ROISelector
 from .session import SessionTracker
@@ -667,6 +673,7 @@ class StarTrackerOverlay:
                 roi = self.config.roi
                 name_roi = self.config.get_name_roi()
                 exp_roi = self.config.get_exp_roi()
+                guard_roi = self.config.get_popup_guard_roi()
                 is_running = self.running
                 cal_open = self._cal_open
 
@@ -675,12 +682,20 @@ class StarTrackerOverlay:
                         frame = capturer.grab_bgr(roi)
                         with self._state_lock:
                             result = self.detector.detect(frame)
+                            effective_stars = result.stars
+
+                            # Double-check the green VIEW IN FISHDEX button when popup_roi is set
+                            # so yellow map/sand/UI can never trigger a fake 5-star catch.
+                            if effective_stars > 0 and guard_roi is not None:
+                                guard_frame = capturer.grab_bgr(guard_roi)
+                                if not is_fishdex_button_visible(guard_frame):
+                                    effective_stars = 0
 
                             # Capture name + EXP snapshot on first visible frame of the catch popup
                             # so even ultra-fast closes (<50ms) still have crisp OCR frames.
                             if (
                                 is_running
-                                and result.stars > 0
+                                and effective_stars > 0
                                 and pending_name_frame is None
                                 and name_roi is not None
                                 and exp_roi is not None
@@ -689,7 +704,7 @@ class StarTrackerOverlay:
                                 pending_exp_frame = capturer.grab_bgr(exp_roi)
 
                             if is_running:
-                                confirmed = self.state_machine.update(result.stars)
+                                confirmed = self.state_machine.update(effective_stars)
                                 if confirmed is not None:
                                     self._catch_queue.put(
                                         (confirmed, pending_name_frame, pending_exp_frame)
@@ -697,14 +712,23 @@ class StarTrackerOverlay:
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                 elif (
-                                    result.stars == 0
+                                    effective_stars == 0
                                     and self.state_machine.state == TrackerState.IDLE
                                 ):
                                     pending_name_frame = None
                                     pending_exp_frame = None
 
                             if cal_open:
-                                self._latest_preview = (frame, result, self.state_machine.state)
+                                preview_result = DetectionResult(
+                                    stars=effective_stars,
+                                    slot_ratios=result.slot_ratios,
+                                    mask=result.mask,
+                                )
+                                self._latest_preview = (
+                                    frame,
+                                    preview_result,
+                                    self.state_machine.state,
+                                )
                             self._last_error = None
                     except Exception as exc:
                         with self._state_lock:

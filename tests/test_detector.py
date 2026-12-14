@@ -8,17 +8,17 @@ import cv2
 import numpy as np
 
 from src.config import DetectorConfig
-from src.detector import CatchStateMachine, StarDetector, TrackerState
+from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.ocr_reader import parse_exp, parse_fish_name
 from src.session import SessionTracker
 
 
 def make_synthetic_stars(lit_count: int, width: int = 250, height: int = 50) -> np.ndarray:
-    """Create a synthetic BGR image with `lit_count` gold stars and (5 - lit_count) gray slots."""
-    img = np.full((height, width, 3), (35, 35, 40), dtype=np.uint8)
+    """Create a synthetic BGR image with `lit_count` gold stars on FISHAO's cream popup bg."""
+    img = np.full((height, width, 3), (200, 235, 246), dtype=np.uint8)  # FISHAO cream BGR
     slot_w = width // 5
     gold_bgr = (30, 210, 250)   # Bright yellow/gold in BGR
-    empty_bgr = (70, 70, 75)    # Dark gray unlit star
+    empty_bgr = (120, 140, 160)  # Muted brown-gray unlit star
 
     for i in range(5):
         cx = i * slot_w + slot_w // 2
@@ -40,10 +40,21 @@ class TestStarDetector(unittest.TestCase):
 
     def test_rejects_non_contiguous_noise(self) -> None:
         # Only slot 3 (index 2) has gold, slot 0 is dark -> should return 0
-        img = np.full((50, 250, 3), (35, 35, 40), dtype=np.uint8)
+        img = np.full((50, 250, 3), (200, 235, 246), dtype=np.uint8)
         cv2.circle(img, (125, 25), 14, (30, 210, 250), -1)
         res = self.detector.detect(img)
         self.assertEqual(res.stars, 0)
+
+    def test_rejects_solid_yellow_sand_or_map(self) -> None:
+        # Solid yellow background (like beach/sand/map) must NOT trigger a fake 5-star catch
+        sand = np.full((50, 250, 3), (40, 200, 240), dtype=np.uint8)
+        self.assertEqual(self.detector.detect(sand).stars, 0)
+
+    def test_fishdex_button_guard(self) -> None:
+        green_btn = np.full((30, 120, 3), (40, 190, 80), dtype=np.uint8)
+        water_bg = np.full((30, 120, 3), (200, 120, 20), dtype=np.uint8)
+        self.assertTrue(is_fishdex_button_visible(green_btn))
+        self.assertFalse(is_fishdex_button_visible(water_bg))
 
     def test_contours_mode(self) -> None:
         cfg = DetectorConfig(mode="contours")

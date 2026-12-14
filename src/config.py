@@ -44,8 +44,12 @@ class DetectorConfig:
     # HSV color bounds for FISHAO yellow/gold stars (OpenCV H: 0-179, S: 0-255, V: 0-255)
     hsv_lower: list[int] = field(default_factory=lambda: [14, 110, 140])
     hsv_upper: list[int] = field(default_factory=lambda: [42, 255, 255])
-    # For "slots" mode: minimum ratio of gold pixels in a slot to count as a lit star (0.0 - 1.0)
+    # For "slots" mode: minimum/maximum ratio of gold pixels in a slot to count as a lit star
     slot_gold_threshold: float = 0.12
+    slot_gold_max: float = 0.65
+    # Require FISHAO's light cream popup background behind stars to prevent map false positives
+    require_cream_bg: bool = True
+    min_cream_bg_ratio: float = 0.25
     # Require lit stars to be contiguous from left (slot 1..N) to reduce false positives
     require_contiguous_left: bool = True
     # For "contours" mode: min area as fraction of total ROI area
@@ -82,6 +86,12 @@ class AppConfig:
         if self.popup_roi is None:
             return None
         return self.popup_roi.sub_roi(0.66, 0.85, 0.98, 0.99)
+
+    def get_popup_guard_roi(self) -> Optional[ROI]:
+        """Green 'VIEW IN FISHDEX' button region used to confirm the catch popup is actually open."""
+        if self.popup_roi is None:
+            return None
+        return self.popup_roi.sub_roi(0.42, 0.87, 0.63, 0.94)
 
     def save(self, path: Path = DEFAULT_CONFIG_PATH) -> None:
         data = asdict(self)
