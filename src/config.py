@@ -38,10 +38,10 @@ class DetectorConfig:
     # For "contours" mode: min area as fraction of total ROI area
     min_contour_area_ratio: float = 0.015
     # State machine timings (seconds)
-    settle_seconds: float = 0.45
-    reset_seconds: float = 0.50
-    # Polling interval (ms)
-    poll_interval_ms: int = 120
+    settle_seconds: float = 0.12
+    reset_seconds: float = 0.18
+    # Polling interval (ms) — 25ms ≈ 40 checks/sec
+    poll_interval_ms: int = 25
 
 
 @dataclass

@@ -89,6 +89,12 @@ class CalibrationWindow:
         self.var_v_min = tk.IntVar(value=self.config.detector.hsv_lower[2])
         self._add_slider(controls, "Val Min", self.var_v_min, 0, 255, self._apply_settings)
 
+        self.var_poll_ms = tk.IntVar(value=self.config.detector.poll_interval_ms)
+        self._add_slider(controls, "Tarama (ms)", self.var_poll_ms, 15, 150, self._apply_settings)
+
+        self.var_settle_ms = tk.IntVar(value=int(round(self.config.detector.settle_seconds * 1000)))
+        self._add_slider(controls, "Onay (ms)", self.var_settle_ms, 30, 500, self._apply_settings)
+
     def _add_slider(
         self,
         parent: tk.Frame,
@@ -136,6 +142,8 @@ class CalibrationWindow:
             255,
             255,
         ]
+        self.config.detector.poll_interval_ms = int(self.var_poll_ms.get())
+        self.config.detector.settle_seconds = round(self.var_settle_ms.get() / 1000.0, 3)
         self.config.save()
         self.on_change()
 
@@ -456,6 +464,8 @@ class StarTrackerOverlay:
 
     def _on_detector_config_changed(self) -> None:
         self.detector = StarDetector(self.config.detector)
+        self.state_machine.settle_seconds = self.config.detector.settle_seconds
+        self.state_machine.reset_seconds = self.config.detector.reset_seconds
 
     def _undo_last(self) -> None:
         removed = self.session.undo_last()
