@@ -352,8 +352,8 @@ class StarTrackerOverlay:
         )
 
         # Controls row 2
-        btn_row2 = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=(2, 10))
-        btn_row2.pack(fill=tk.X)
+        btn_row2 = tk.Frame(self.root, bg=BG_DARK, padx=12)
+        btn_row2.pack(fill=tk.X, pady=(2, 10))
 
         self._make_btn(btn_row2, "Geri Al", self._undo_last).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3)
