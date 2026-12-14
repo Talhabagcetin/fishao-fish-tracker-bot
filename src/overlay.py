@@ -407,26 +407,35 @@ class StarTrackerOverlay:
         fish_box = tk.Frame(self.root, bg=BG_PANEL, padx=6, pady=4)
         fish_box.pack(fill=tk.X, padx=12, pady=(0, 6))
 
-        tk.Label(
+        self.lbl_fish_header = tk.Label(
             fish_box,
             text="Yakalanan Balıklar",
             bg=BG_PANEL,
             fg=TEXT_MUTED,
             font=("Segoe UI", 8, "bold"),
             anchor="w",
-        ).pack(fill=tk.X)
+        )
+        self.lbl_fish_header.pack(fill=tk.X)
+
+        list_container = tk.Frame(fish_box, bg=BG_DARK)
+        list_container.pack(fill=tk.X, pady=(2, 0))
+
+        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=12)
+        fish_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
         self.fish_listbox = tk.Listbox(
-            fish_box,
-            height=4,
+            list_container,
+            height=5,
             bg=BG_DARK,
             fg=TEXT_MAIN,
             selectbackground=BG_BTN,
             highlightthickness=0,
             bd=0,
             font=("Consolas", 8),
+            yscrollcommand=fish_scroll.set,
         )
-        self.fish_listbox.pack(fill=tk.X, pady=(2, 0))
+        self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        fish_scroll.configure(command=self.fish_listbox.yview)
 
         # Controls row 1
         btn_row1 = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=2)
@@ -500,6 +509,9 @@ class StarTrackerOverlay:
 
         self.fish_listbox.delete(0, tk.END)
         summary = self.session.fish_summary()
+        self.lbl_fish_header.configure(
+            text=f"Yakalanan Balıklar ({len(summary)} tür)" if summary else "Yakalanan Balıklar"
+        )
         if not summary:
             hint = (
                 "İsim & EXP için 'Popup Seç' yap"
