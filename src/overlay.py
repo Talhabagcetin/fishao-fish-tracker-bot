@@ -512,6 +512,10 @@ class StarTrackerOverlay:
         self.lbl_fish_header.configure(
             text=f"Yakalanan Balıklar ({len(summary)} tür)" if summary else "Yakalanan Balıklar"
         )
+        # Auto-grow list height up to 16 rows so all species stay visible; scrollbar kicks in after 16
+        target_height = max(5, min(len(summary), 16))
+        if int(self.fish_listbox.cget("height")) != target_height:
+            self.fish_listbox.configure(height=target_height)
         if not summary:
             hint = (
                 "İsim & EXP için 'Popup Seç' yap"

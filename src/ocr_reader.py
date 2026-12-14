@@ -8,7 +8,12 @@ import numpy as np
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp"
 _EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp)\b", re.IGNORECASE)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
-_CAUGHT_SUFFIX_PATTERN = re.compile(r"\s*caught[!.\s]*$", re.IGNORECASE)
+# Matches "CAUGHT!", "CAUGHT", glued "GobyCAUGHT!", trailing junk "CAUGHT! x",
+# and common OCR typos like "CAUGHI", "CAUGNT", "CAUCHT", "GAUGHT"
+_CAUGHT_SUFFIX_PATTERN = re.compile(
+    r"\s*(?:[cg]au(?:gh|gn|gm|ch|g)[ti1l]?|caught).*$",
+    re.IGNORECASE,
+)
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"

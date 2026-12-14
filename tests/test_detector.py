@@ -174,6 +174,11 @@ class TestOCRParsers(unittest.TestCase):
             "Blue-Green Chromis",
         )
         self.assertEqual(parse_fish_name(["t*Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
+        # Glued CAUGHT, trailing junk after CAUGHT, or OCR typos in CAUGHT
+        self.assertEqual(parse_fish_name(["CarpCAUGHT!"]), "Carp")
+        self.assertEqual(parse_fish_name(["Red-striped Goby CAUGHT! x"]), "Red-striped Goby")
+        self.assertEqual(parse_fish_name(["Blue-Green Chromis CAUGHI!"]), "Blue-Green Chromis")
+        self.assertEqual(parse_fish_name(["Lemonpeel Angelfish CAUGNT"]), "Lemonpeel Angelfish")
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)
