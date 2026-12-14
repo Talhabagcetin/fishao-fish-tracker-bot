@@ -9,6 +9,7 @@ import numpy as np
 
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState
+from src.ocr_reader import parse_exp, parse_fish_name
 from src.session import SessionTracker
 
 
@@ -138,6 +139,36 @@ class TestSessionTracker(unittest.TestCase):
             json_path, csv_path = tracker.export_session()
             self.assertTrue(Path(json_path).exists())
             self.assertTrue(Path(csv_path).exists())
+
+    def test_fish_name_and_exp_tracking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tracker = SessionTracker(sessions_dir=tmp)
+            e1 = tracker.record_catch(1)
+            tracker.update_event_ocr(e1.event_id, "Lemonpeel Angelfish", 10)
+            e2 = tracker.record_catch(4)
+            tracker.update_event_ocr(e2.event_id, "Lemonpeel Angelfish", 45)
+            e3 = tracker.record_catch(2)
+            tracker.update_event_ocr(e3.event_id, "Carp", 15)
+
+            self.assertEqual(tracker.total_exp, 70)
+            summary = tracker.fish_summary()
+            self.assertEqual(summary[0], ("Lemonpeel Angelfish", 2, 55))
+            self.assertEqual(summary[1], ("Carp", 1, 15))
+
+
+class TestOCRParsers(unittest.TestCase):
+    def test_parse_fish_name(self) -> None:
+        self.assertEqual(
+            parse_fish_name([" Lemonpeel Angelfish CAUGHT!"]),
+            "Lemonpeel Angelfish",
+        )
+        self.assertEqual(parse_fish_name(["Red", "Snapper CAUGHT"]), "Red Snapper")
+
+    def test_parse_exp_ignores_cm(self) -> None:
+        self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)
+        self.assertEqual(parse_exp(["9 cm", "You've gained", "25 exp"]), 25)
+        self.assertEqual(parse_exp(["9 cm"]), 0)
+        self.assertEqual(parse_exp(["1,250 EXP"]), 1250)
 
 
 if __name__ == "__main__":

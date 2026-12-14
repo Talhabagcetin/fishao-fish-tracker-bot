@@ -16,6 +16,7 @@ class ROISelector:
         parent: tk.Misc,
         on_selected: Callable[[ROI], None],
         on_cancel: Optional[Callable[[], None]] = None,
+        prompt: str = "5 yıldızın göründüğü alanı sürükleyip seçin  |  İptal için ESC",
     ) -> None:
         self.parent = parent
         self.on_selected = on_selected
@@ -49,7 +50,7 @@ class ROISelector:
         self.canvas.create_text(
             width // 2,
             60,
-            text="5 yıldızın göründüğü alanı sürükleyip seçin  |  İptal için ESC",
+            text=prompt,
             fill="#FFD54F",
             font=("Segoe UI", 16, "bold"),
         )

@@ -23,6 +23,19 @@ class ROI:
             "height": int(self.height),
         }
 
+    def sub_roi(self, x0: float, y0: float, x1: float, y1: float) -> "ROI":
+        """Create a child ROI using normalized (0.0-1.0) coordinates inside this ROI."""
+        left = self.left + int(round(self.width * x0))
+        top = self.top + int(round(self.height * y0))
+        right = self.left + int(round(self.width * x1))
+        bottom = self.top + int(round(self.height * y1))
+        return ROI(
+            left=left,
+            top=top,
+            width=max(1, right - left),
+            height=max(1, bottom - top),
+        )
+
 
 @dataclass
 class DetectorConfig:
@@ -48,11 +61,27 @@ class DetectorConfig:
 @dataclass
 class AppConfig:
     roi: Optional[ROI] = None
+    popup_roi: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     overlay_alpha: float = 0.92
     overlay_x: int = 40
     overlay_y: int = 40
     sessions_dir: str = "sessions"
+
+    def set_popup_roi(self, popup: ROI) -> None:
+        """Set full FISHAO catch popup ROI and auto-derive the 5-star sub-region."""
+        self.popup_roi = popup
+        self.roi = popup.sub_roi(0.67, 0.68, 0.98, 0.79)
+
+    def get_name_roi(self) -> Optional[ROI]:
+        if self.popup_roi is None:
+            return None
+        return self.popup_roi.sub_roi(0.03, 0.00, 0.95, 0.12)
+
+    def get_exp_roi(self) -> Optional[ROI]:
+        if self.popup_roi is None:
+            return None
+        return self.popup_roi.sub_roi(0.66, 0.79, 0.98, 0.98)
 
     def save(self, path: Path = DEFAULT_CONFIG_PATH) -> None:
         data = asdict(self)
@@ -70,11 +99,20 @@ class AppConfig:
         roi_data = raw.get("roi")
         roi = ROI(**roi_data) if isinstance(roi_data, dict) else None
 
+        popup_data = raw.get("popup_roi")
+        popup_roi = ROI(**popup_data) if isinstance(popup_data, dict) else None
+
         det_data = raw.get("detector")
-        detector = DetectorConfig(**det_data) if isinstance(det_data, dict) else DetectorConfig()
+        if isinstance(det_data, dict):
+            valid_fields = DetectorConfig.__dataclass_fields__.keys()
+            filtered = {k: v for k, v in det_data.items() if k in valid_fields}
+            detector = DetectorConfig(**filtered)
+        else:
+            detector = DetectorConfig()
 
         return cls(
             roi=roi,
+            popup_roi=popup_roi,
             detector=detector,
             overlay_alpha=float(raw.get("overlay_alpha", 0.92)),
             overlay_x=int(raw.get("overlay_x", 40)),

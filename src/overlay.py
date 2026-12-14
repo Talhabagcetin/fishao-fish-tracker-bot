@@ -14,6 +14,7 @@ from PIL import Image, ImageTk
 from .capture import ScreenCapturer
 from .config import AppConfig, ROI
 from .detector import CatchStateMachine, DetectionResult, StarDetector, TrackerState
+from .ocr_reader import FishOCRReader
 from .roi_selector import ROISelector
 from .session import SessionTracker
 
@@ -24,6 +25,7 @@ BG_BTN_HOVER = "#323B50"
 TEXT_MAIN = "#F1F5F9"
 TEXT_MUTED = "#94A3B8"
 GOLD = "#FACC15"
+CYAN = "#38BDF8"
 GREEN = "#22C55E"
 AMBER = "#F59E0B"
 RED = "#EF4444"
@@ -201,7 +203,13 @@ class StarTrackerOverlay:
         self._cal_open: bool = False
         self._stop_event = threading.Event()
         self._state_lock = threading.Lock()
-        self._catch_queue: queue.Queue[int] = queue.Queue()
+        self._catch_queue: queue.Queue[
+            tuple[int, Optional[np.ndarray], Optional[np.ndarray]]
+        ] = queue.Queue()
+        self._ocr_queue: queue.Queue[
+            Optional[tuple[int, Optional[np.ndarray], Optional[np.ndarray]]]
+        ] = queue.Queue()
+        self._ocr_result_queue: queue.Queue[tuple[int, str, int]] = queue.Queue()
         self._latest_preview: Optional[tuple[np.ndarray, DetectionResult, TrackerState]] = None
         self._last_error: Optional[str] = None
 
@@ -212,6 +220,11 @@ class StarTrackerOverlay:
             target=self._capture_worker, name="star-capture-worker", daemon=True
         )
         self._worker_thread.start()
+
+        self._ocr_thread = threading.Thread(
+            target=self._ocr_worker, name="fish-ocr-worker", daemon=True
+        )
+        self._ocr_thread.start()
 
         self._schedule_ui_sync()
         self._schedule_clock()
@@ -336,7 +349,7 @@ class StarTrackerOverlay:
             ).pack(side=tk.RIGHT)
 
         # Summary bar
-        summary = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=6)
+        summary = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=4)
         summary.pack(fill=tk.X)
 
         self.lbl_total = tk.Label(
@@ -357,17 +370,74 @@ class StarTrackerOverlay:
         )
         self.lbl_avg.pack(side=tk.RIGHT)
 
+        # EXP bar
+        exp_bar = tk.Frame(self.root, bg=BG_PANEL, padx=8, pady=5)
+        exp_bar.pack(fill=tk.X, padx=12, pady=(2, 4))
+
+        self.lbl_exp = tk.Label(
+            exp_bar,
+            text="EXP: 0",
+            bg=BG_PANEL,
+            fg=CYAN,
+            font=("Segoe UI", 9, "bold"),
+        )
+        self.lbl_exp.pack(side=tk.LEFT)
+
+        self.lbl_exp_rate = tk.Label(
+            exp_bar,
+            text="0 EXP/saat",
+            bg=BG_PANEL,
+            fg=TEXT_MUTED,
+            font=("Consolas", 8),
+        )
+        self.lbl_exp_rate.pack(side=tk.RIGHT)
+
+        # Last caught fish line
+        self.lbl_last_catch = tk.Label(
+            self.root,
+            text="Son: -",
+            bg=BG_DARK,
+            fg=TEXT_MUTED,
+            font=("Segoe UI", 8),
+            anchor="w",
+        )
+        self.lbl_last_catch.pack(fill=tk.X, padx=12, pady=(0, 4))
+
+        # Compact scrollable caught fish list
+        fish_box = tk.Frame(self.root, bg=BG_PANEL, padx=6, pady=4)
+        fish_box.pack(fill=tk.X, padx=12, pady=(0, 6))
+
+        tk.Label(
+            fish_box,
+            text="Yakalanan Balıklar",
+            bg=BG_PANEL,
+            fg=TEXT_MUTED,
+            font=("Segoe UI", 8, "bold"),
+            anchor="w",
+        ).pack(fill=tk.X)
+
+        self.fish_listbox = tk.Listbox(
+            fish_box,
+            height=4,
+            bg=BG_DARK,
+            fg=TEXT_MAIN,
+            selectbackground=BG_BTN,
+            highlightthickness=0,
+            bd=0,
+            font=("Consolas", 8),
+        )
+        self.fish_listbox.pack(fill=tk.X, pady=(2, 0))
+
         # Controls row 1
         btn_row1 = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=2)
         btn_row1.pack(fill=tk.X)
 
-        self.btn_toggle = self._make_btn(btn_row1, "Duraklat", self._toggle_running)
-        self.btn_toggle.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3))
-
-        self._make_btn(btn_row1, "Alan Seç", self._select_roi).pack(
+        self._make_btn(btn_row1, "Popup Seç", self._select_popup_roi).pack(
+            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3)
+        )
+        self._make_btn(btn_row1, "Yıldız Seç", self._select_roi).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=3
         )
-
         self._make_btn(btn_row1, "Kalibre", self._open_calibration).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=(3, 0)
         )
@@ -376,8 +446,11 @@ class StarTrackerOverlay:
         btn_row2 = tk.Frame(self.root, bg=BG_DARK, padx=12)
         btn_row2.pack(fill=tk.X, pady=(2, 10))
 
+        self.btn_toggle = self._make_btn(btn_row2, "Duraklat", self._toggle_running)
+        self.btn_toggle.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3))
+
         self._make_btn(btn_row2, "Geri Al", self._undo_last).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3)
+            side=tk.LEFT, expand=True, fill=tk.X, padx=3
         )
         self._make_btn(btn_row2, "Kaydet", self._export_session).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=3
@@ -412,14 +485,41 @@ class StarTrackerOverlay:
 
         self.lbl_total.configure(text=f"Toplam: {total}")
         self.lbl_avg.configure(text=f"Ort: {self.session.average_stars:.2f}★")
+        self.lbl_exp.configure(text=f"EXP: {self.session.total_exp:,}".replace(",", "."))
+        self.lbl_exp_rate.configure(
+            text=f"{int(round(self.session.exp_per_hour)):,} EXP/saat".replace(",", ".")
+        )
+
+        last = self.session.last_event
+        if last is None:
+            self.lbl_last_catch.configure(text="Son: -")
+        else:
+            name_part = last.fish_name if last.fish_name else "Balık"
+            exp_part = f", +{last.exp} exp" if last.exp > 0 else ""
+            self.lbl_last_catch.configure(text=f"Son: {name_part} ({last.stars}★{exp_part})")
+
+        self.fish_listbox.delete(0, tk.END)
+        summary = self.session.fish_summary()
+        if not summary:
+            hint = (
+                "İsim & EXP için 'Popup Seç' yap"
+                if self.config.popup_roi is None
+                else "Henüz balık okunmadı..."
+            )
+            self.fish_listbox.insert(tk.END, hint)
+        else:
+            for fish_name, cnt, f_exp in summary:
+                exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
+                self.fish_listbox.insert(tk.END, f"{fish_name} x{cnt}{exp_str}")
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
-            self.lbl_status.configure(text="Önce 'Alan Seç' ile 5 yıldız bölgesini seçin.")
+            self.lbl_status.configure(text="Önce 'Popup Seç' ile yakalama penceresini seçin.")
             self.btn_toggle.configure(text="Başlat")
         elif self.running:
             self.lbl_status_dot.configure(fg=GREEN)
-            self.lbl_status.configure(text="Pasif izleme aktif (tıklama/müdahale yok)")
+            mode_txt = "Yıldız+İsim+EXP" if self.config.popup_roi else "Sadece Yıldız"
+            self.lbl_status.configure(text=f"Aktif ({mode_txt}) • Pasif izleme")
             self.btn_toggle.configure(text="Duraklat")
         else:
             self.lbl_status_dot.configure(fg=RED)
@@ -438,15 +538,42 @@ class StarTrackerOverlay:
         self.state_machine.reset()
         self._refresh_stats()
 
+    def _select_popup_roi(self) -> None:
+        was_running = self.running
+        self.running = False
+        self.root.withdraw()
+
+        def _on_selected(popup: ROI) -> None:
+            with self._state_lock:
+                self.config.set_popup_roi(popup)
+                self.config.save()
+                self.state_machine.reset()
+            self.running = True
+            self.root.deiconify()
+            self._refresh_stats()
+
+        def _on_cancel() -> None:
+            self.running = was_running
+            self.root.deiconify()
+            self._refresh_stats()
+
+        ROISelector(
+            self.root,
+            on_selected=_on_selected,
+            on_cancel=_on_cancel,
+            prompt="Tüm balık yakalama penceresini (popup) sürükleyip seçin  |  İptal için ESC",
+        )
+
     def _select_roi(self) -> None:
         was_running = self.running
         self.running = False
         self.root.withdraw()
 
         def _on_selected(roi: ROI) -> None:
-            self.config.roi = roi
-            self.config.save()
-            self.state_machine.reset()
+            with self._state_lock:
+                self.config.roi = roi
+                self.config.save()
+                self.state_machine.reset()
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -516,10 +643,14 @@ class StarTrackerOverlay:
     def _capture_worker(self) -> None:
         """High-frequency background capture & detection loop (~125 FPS)."""
         capturer = ScreenCapturer()
+        pending_name_frame: Optional[np.ndarray] = None
+        pending_exp_frame: Optional[np.ndarray] = None
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
                 roi = self.config.roi
+                name_roi = self.config.get_name_roi()
+                exp_roi = self.config.get_exp_roi()
                 is_running = self.running
                 cal_open = self._cal_open
 
@@ -528,10 +659,34 @@ class StarTrackerOverlay:
                         frame = capturer.grab_bgr(roi)
                         with self._state_lock:
                             result = self.detector.detect(frame)
+
+                            # Capture name + EXP snapshot on first visible frame of the catch popup
+                            # so even ultra-fast closes (<50ms) still have crisp OCR frames.
+                            if (
+                                is_running
+                                and result.stars > 0
+                                and pending_name_frame is None
+                                and name_roi is not None
+                                and exp_roi is not None
+                            ):
+                                pending_name_frame = capturer.grab_bgr(name_roi)
+                                pending_exp_frame = capturer.grab_bgr(exp_roi)
+
                             if is_running:
                                 confirmed = self.state_machine.update(result.stars)
                                 if confirmed is not None:
-                                    self._catch_queue.put(confirmed)
+                                    self._catch_queue.put(
+                                        (confirmed, pending_name_frame, pending_exp_frame)
+                                    )
+                                    pending_name_frame = None
+                                    pending_exp_frame = None
+                                elif (
+                                    result.stars == 0
+                                    and self.state_machine.state == TrackerState.IDLE
+                                ):
+                                    pending_name_frame = None
+                                    pending_exp_frame = None
+
                             if cal_open:
                                 self._latest_preview = (frame, result, self.state_machine.state)
                             self._last_error = None
@@ -547,15 +702,43 @@ class StarTrackerOverlay:
         finally:
             capturer.close()
 
+    def _ocr_worker(self) -> None:
+        """Async OCR worker that reads fish name & EXP without blocking capture."""
+        reader = FishOCRReader()
+        while not self._stop_event.is_set():
+            try:
+                item = self._ocr_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if item is None:
+                break
+            event_id, name_frame, exp_frame = item
+            try:
+                fish_name, exp = reader.read_catch_info(name_frame, exp_frame)
+                self._ocr_result_queue.put((event_id, fish_name, exp))
+            except Exception as exc:
+                with self._state_lock:
+                    self._last_error = f"OCR: {exc}"
+
     def _schedule_ui_sync(self) -> None:
         updated = False
         while True:
             try:
-                stars = self._catch_queue.get_nowait()
+                stars, name_frame, exp_frame = self._catch_queue.get_nowait()
             except queue.Empty:
                 break
-            self.session.record_catch(stars, source="auto")
+            event = self.session.record_catch(stars, source="auto")
+            if name_frame is not None or exp_frame is not None:
+                self._ocr_queue.put((event.event_id, name_frame, exp_frame))
             updated = True
+
+        while True:
+            try:
+                event_id, fish_name, exp = self._ocr_result_queue.get_nowait()
+            except queue.Empty:
+                break
+            if self.session.update_event_ocr(event_id, fish_name, exp):
+                updated = True
 
         if updated:
             self._refresh_stats()
@@ -578,8 +761,11 @@ class StarTrackerOverlay:
 
     def _on_close(self) -> None:
         self._stop_event.set()
+        self._ocr_queue.put(None)
         if self._worker_thread.is_alive():
             self._worker_thread.join(timeout=0.5)
+        if self._ocr_thread.is_alive():
+            self._ocr_thread.join(timeout=0.5)
         # Persist overlay position
         self.config.overlay_x = self.root.winfo_x()
         self.config.overlay_y = self.root.winfo_y()
