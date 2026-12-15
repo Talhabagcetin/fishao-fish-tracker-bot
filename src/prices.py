@@ -12,19 +12,19 @@ _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _CATALOG_PATH = _DATA_DIR / "fishdex_catalog.json"
 _CACHE_PATH = _DATA_DIR / "prices_cache.json"
 _MARKET_DATA_URL = "https://www.fishao.net/wiki/market/__data.json"
-_MARKET_RESET_HOUR_UTC = 0  # FISHAO market prices refresh daily at 00:00 UTC (03:00 TR)
+_MARKET_RESET_OFFSET = timedelta(hours=0, minutes=5)  # 00:05 UTC (03:05 TR) safety buffer
 
 
 def current_market_cycle_key(now_utc: Optional[datetime] = None) -> str:
-    """Return the active FISHAO daily market cycle key (resets at 00:00 UTC / 03:00 TR).
+    """Return the active FISHAO daily market cycle key (resets at 00:05 UTC / 03:05 TR).
 
     Examples:
-      - 2026-12-14 23:59 UTC (02:59 TR) -> '2026-12-14@00:00Z'
-      - 2026-12-15 00:00 UTC (03:00 TR) -> '2026-12-15@00:00Z'
+      - 2026-12-15 00:04 UTC (03:04 TR) -> '2026-12-14@00:05Z'
+      - 2026-12-15 00:05 UTC (03:05 TR) -> '2026-12-15@00:05Z'
     """
     dt = datetime.now(timezone.utc) if now_utc is None else now_utc.astimezone(timezone.utc)
-    shifted = dt - timedelta(hours=_MARKET_RESET_HOUR_UTC)
-    return f"{shifted.date().isoformat()}@00:00Z"
+    shifted = dt - _MARKET_RESET_OFFSET
+    return f"{shifted.date().isoformat()}@00:05Z"
 
 
 @dataclass
