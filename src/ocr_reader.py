@@ -12,9 +12,11 @@ import numpy as np
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _FISHDEX_PATHS = [_DATA_DIR / "fishdex.json", _DATA_DIR / "fishdex_tr.json"]
+_FISHDEX_RATINGS_PATH = _DATA_DIR / "fishdex_ratings.json"
 _FISHDEX_NAMES: list[str] = []
 _FISHDEX_BY_LOWER: dict[str, str] = {}
 _FISHDEX_LOWERS: list[str] = []
+_FISHDEX_RATINGS: dict[str, int] = {}
 
 
 def _load_fishdex() -> None:
@@ -36,6 +38,24 @@ def _load_fishdex() -> None:
         except (OSError, json.JSONDecodeError):
             pass
     _FISHDEX_LOWERS.extend(_FISHDEX_BY_LOWER.keys())
+
+    if _FISHDEX_RATINGS_PATH.exists():
+        try:
+            raw_ratings = json.loads(_FISHDEX_RATINGS_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw_ratings, dict):
+                for name, rating in raw_ratings.items():
+                    if isinstance(name, str) and isinstance(rating, int) and 1 <= rating <= 5:
+                        _FISHDEX_RATINGS[name.strip().lower()] = rating
+        except (OSError, json.JSONDecodeError):
+            pass
+
+
+def get_official_star_rating(fish_name: str) -> Optional[int]:
+    """Return the exact official FISHAO 1-5 star rating for a known fish name, or None."""
+    if not fish_name:
+        return None
+    _load_fishdex()
+    return _FISHDEX_RATINGS.get(fish_name.strip().lower())
 
 
 def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
@@ -72,6 +92,7 @@ class CatchOCRResult:
     fish_name: str
     exp: int
     is_catch_popup: bool
+    official_stars: Optional[int] = None
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-zÇĞİÖŞÜçğıöşü]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
@@ -257,7 +278,13 @@ class FishOCRReader:
         exp = parse_exp(exp_lines)
         has_caught_kw = any(_CAUGHT_KEYWORD_PATTERN.search(line) for line in name_lines)
         is_popup = (exp > 0) or has_caught_kw
-        return CatchOCRResult(fish_name=fish_name, exp=exp, is_catch_popup=is_popup)
+        official_stars = get_official_star_rating(fish_name)
+        return CatchOCRResult(
+            fish_name=fish_name,
+            exp=exp,
+            is_catch_popup=is_popup,
+            official_stars=official_stars,
+        )
 
     def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:
         """Read the current bait stack count from either a tight number crop or a full bait icon."""

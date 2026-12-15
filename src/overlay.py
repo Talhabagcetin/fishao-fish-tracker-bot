@@ -1207,9 +1207,10 @@ class StarTrackerOverlay:
                     res = reader.read_catch_verified(name_frame, exp_frame)
                     if not res.is_catch_popup:
                         continue
+                    final_stars = res.official_stars if res.official_stars is not None else stars
                     with self._session_lock:
                         self.session.record_catch(
-                            stars=stars,
+                            stars=final_stars,
                             source="auto",
                             fish_name=res.fish_name,
                             exp=res.exp,

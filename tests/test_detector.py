@@ -9,7 +9,7 @@ import numpy as np
 
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
-from src.ocr_reader import parse_bait_count, parse_exp, parse_fish_name
+from src.ocr_reader import get_official_star_rating, parse_bait_count, parse_exp, parse_fish_name
 from src.session import BaitEnergyTracker, SessionTracker
 
 
@@ -261,6 +261,11 @@ class TestOCRParsers(unittest.TestCase):
             parse_fish_name(["Limon Kabuklu Melek Baligi YAKALANDI!"]),
             "Limon Kabuklu Melek Balığı",
         )
+        # Official FishDex star ratings (fixes animated star miscounts like 4★ -> 3★)
+        self.assertEqual(get_official_star_rating("Longhorn Cowfish"), 4)
+        self.assertEqual(get_official_star_rating("Humpback Batfish"), 4)
+        self.assertEqual(get_official_star_rating("Lemonpeel Angelfish"), 1)
+        self.assertEqual(get_official_star_rating("Limon Kabuklu Melek Balığı"), 1)
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)
