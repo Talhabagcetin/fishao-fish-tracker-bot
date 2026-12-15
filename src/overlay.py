@@ -226,8 +226,8 @@ class CalibrationWindow:
         self.var_v_min = tk.IntVar(value=self.config.detector.hsv_lower[2])
         self._add_slider(controls, "Val Min", self.var_v_min, 0, 255, self._apply_settings)
 
-        self.var_poll_ms = tk.IntVar(value=self.config.detector.poll_interval_ms)
-        self._add_slider(controls, tr(lang, "cal_poll"), self.var_poll_ms, 5, 100, self._apply_settings)
+        self.var_poll_ms = tk.IntVar(value=max(25, self.config.detector.poll_interval_ms))
+        self._add_slider(controls, tr(lang, "cal_poll"), self.var_poll_ms, 25, 150, self._apply_settings)
 
         self.var_settle_ms = tk.IntVar(value=int(round(self.config.detector.settle_seconds * 1000)))
         self._add_slider(controls, tr(lang, "cal_settle"), self.var_settle_ms, 20, 400, self._apply_settings)
@@ -1366,6 +1366,8 @@ class StarTrackerOverlay:
         capturer = ScreenCapturer()
         pending_name_frame: Optional[np.ndarray] = None
         pending_exp_frame: Optional[np.ndarray] = None
+        prev_stars_sample: Optional[np.ndarray] = None
+        last_effective_stars = 0
         prev_bait_frame: Optional[np.ndarray] = None
         bait_confirm_reads_left = 0
         last_bait_poll = 0.0
@@ -1383,14 +1385,27 @@ class StarTrackerOverlay:
                 if roi is not None and (is_running or cal_open):
                     try:
                         frame = capturer.grab_bgr(roi)
+                        sample = frame[::4, ::4]
+                        frame_unchanged = (
+                            not cal_open
+                            and prev_stars_sample is not None
+                            and prev_stars_sample.shape == sample.shape
+                            and np.array_equal(sample, prev_stars_sample)
+                        )
                         with self._state_lock:
-                            result = self.detector.detect(frame)
-                            effective_stars = result.stars
+                            if frame_unchanged:
+                                effective_stars = last_effective_stars
+                                result = None
+                            else:
+                                prev_stars_sample = sample.copy()
+                                result = self.detector.detect(frame)
+                                effective_stars = result.stars
 
-                            if effective_stars > 0 and guard_roi is not None:
-                                guard_frame = capturer.grab_bgr(guard_roi)
-                                if not is_fishdex_button_visible(guard_frame):
-                                    effective_stars = 0
+                                if effective_stars > 0 and guard_roi is not None:
+                                    guard_frame = capturer.grab_bgr(guard_roi)
+                                    if not is_fishdex_button_visible(guard_frame):
+                                        effective_stars = 0
+                                last_effective_stars = effective_stars
 
                             if (
                                 is_running
@@ -1406,7 +1421,7 @@ class StarTrackerOverlay:
                                 confirmed = self.state_machine.update(effective_stars)
                                 if confirmed is not None:
                                     if pending_name_frame is not None or pending_exp_frame is not None:
-                                        # Verify via 17ms OCR before recording -> 0% false positives
+                                        # Verify via fast OCR before recording -> 0% false positives
                                         self._ocr_queue.put(
                                             ("catch", confirmed, pending_name_frame, pending_exp_frame)
                                         )
@@ -1424,7 +1439,7 @@ class StarTrackerOverlay:
                                     pending_name_frame = None
                                     pending_exp_frame = None
 
-                            if cal_open:
+                            if cal_open and result is not None:
                                 preview_result = DetectionResult(
                                     stars=effective_stars,
                                     slot_ratios=result.slot_ratios,
@@ -1440,12 +1455,11 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Pixel-diff gated bait polling: only run OCR when bait pixels actually change
-                # (plus 1 confirmation read), avoiding continuous heavy OCR while idle.
+                # Pixel-diff gated bait polling every 1.2s (never spams OCR when idle)
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= 0.50
+                    and (t0 - last_bait_poll) >= 1.20
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
@@ -1459,7 +1473,7 @@ class StarTrackerOverlay:
                                     bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
                                 ).mean()
                             )
-                            > 2.5
+                            > 5.0
                         )
                         if changed:
                             prev_bait_frame = bait_frame
@@ -1470,7 +1484,7 @@ class StarTrackerOverlay:
                     except Exception:
                         pass
 
-                interval_s = max(0.004, self.config.detector.poll_interval_ms / 1000.0)
+                interval_s = max(0.025, self.config.detector.poll_interval_ms / 1000.0)
                 elapsed = time.perf_counter() - t0
                 sleep_time = interval_s - elapsed
                 if sleep_time > 0:

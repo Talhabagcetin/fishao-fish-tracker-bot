@@ -22,6 +22,12 @@ def _enable_windows_dpi_awareness() -> None:
 
 def main() -> None:
     _enable_windows_dpi_awareness()
+    try:
+        import cv2
+
+        cv2.setNumThreads(1)
+    except Exception:
+        pass
     root = tk.Tk()
     StarTrackerOverlay(root)
     root.mainloop()

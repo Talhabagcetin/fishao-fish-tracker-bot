@@ -198,8 +198,34 @@ def _preprocess_gold_text(bgr: np.ndarray, pad: int = 10, stretch_x: float = 1.0
     return cropped
 
 
+_ORT_PATCHED = False
+
+
+def _enforce_single_thread_onnx() -> None:
+    """Force ONNXRuntime to use 1 thread so RapidOCR never spikes all CPU cores."""
+    global _ORT_PATCHED
+    if _ORT_PATCHED:
+        return
+    try:
+        import onnxruntime as ort
+
+        orig_opts = ort.SessionOptions
+
+        def _single_thread_opts():
+            opts = orig_opts()
+            opts.intra_op_num_threads = 1
+            opts.inter_op_num_threads = 1
+            opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            return opts
+
+        ort.SessionOptions = _single_thread_opts
+        _ORT_PATCHED = True
+    except Exception:
+        pass
+
+
 class FishOCRReader:
-    """Ultra-fast offline OCR reader using batched rapidocr-onnxruntime recognition (~20ms)."""
+    """Ultra-fast offline OCR reader using single-threaded rapidocr-onnxruntime (~3-15ms)."""
 
     def __init__(self) -> None:
         self._engine = None
@@ -213,26 +239,17 @@ class FishOCRReader:
 
     def _ensure_engine(self) -> None:
         if self._engine is None:
+            _enforce_single_thread_onnx()
             from rapidocr_onnxruntime import RapidOCR
 
-            # Restrict to 1 thread so OCR never steals CPU cores from the game (0 FPS drops)
-            self._engine = RapidOCR(
-                use_angle_cls=False,
-                use_text_det=False,
-                intra_op_num_threads=1,
-                inter_op_num_threads=1,
-            )
+            self._engine = RapidOCR(use_angle_cls=False, use_text_det=False)
 
     def _ensure_det_engine(self) -> None:
         if self._det_engine is None:
+            _enforce_single_thread_onnx()
             from rapidocr_onnxruntime import RapidOCR
 
-            self._det_engine = RapidOCR(
-                use_angle_cls=False,
-                use_text_det=True,
-                intra_op_num_threads=1,
-                inter_op_num_threads=1,
-            )
+            self._det_engine = RapidOCR(use_angle_cls=False, use_text_det=True)
 
     def read_catch_info(
         self,
