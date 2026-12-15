@@ -58,8 +58,8 @@ class DetectorConfig:
     settle_seconds: float = 0.08
     min_presence_seconds: float = 0.025
     reset_seconds: float = 0.08
-    # Background capture loop interval (ms) — 40ms ≈ 25 checks/sec (<1% CPU, zero stutter)
-    poll_interval_ms: int = 40
+    # Background capture loop interval (ms) — 16ms ≈ 60 FPS (matches monitor refresh, ~1% CPU)
+    poll_interval_ms: int = 16
 
 
 @dataclass

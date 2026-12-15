@@ -226,8 +226,8 @@ class CalibrationWindow:
         self.var_v_min = tk.IntVar(value=self.config.detector.hsv_lower[2])
         self._add_slider(controls, "Val Min", self.var_v_min, 0, 255, self._apply_settings)
 
-        self.var_poll_ms = tk.IntVar(value=max(25, self.config.detector.poll_interval_ms))
-        self._add_slider(controls, tr(lang, "cal_poll"), self.var_poll_ms, 25, 150, self._apply_settings)
+        self.var_poll_ms = tk.IntVar(value=max(12, self.config.detector.poll_interval_ms))
+        self._add_slider(controls, tr(lang, "cal_poll"), self.var_poll_ms, 12, 120, self._apply_settings)
 
         self.var_settle_ms = tk.IntVar(value=int(round(self.config.detector.settle_seconds * 1000)))
         self._add_slider(controls, tr(lang, "cal_settle"), self.var_settle_ms, 20, 400, self._apply_settings)
@@ -1484,7 +1484,7 @@ class StarTrackerOverlay:
                     except Exception:
                         pass
 
-                interval_s = max(0.025, self.config.detector.poll_interval_ms / 1000.0)
+                interval_s = max(0.012, self.config.detector.poll_interval_ms / 1000.0)
                 elapsed = time.perf_counter() - t0
                 sleep_time = interval_s - elapsed
                 if sleep_time > 0:
