@@ -162,11 +162,22 @@ class TestSessionTracker(unittest.TestCase):
             tracker.update_event_ocr(e3.event_id, "Carp", 15)
 
             self.assertEqual(tracker.total_exp, 70)
+            # Without bait/energy data, exp_per_cast falls back to total catches (70 / 3)
+            self.assertAlmostEqual(tracker.exp_per_cast, 70 / 3)
+            # With bait/energy spent (e.g. 5 casts), exp_per_cast = 70 / 5 = 14.0
+            tracker.bait_tracker.energy_used = 5
+            self.assertAlmostEqual(tracker.exp_per_cast, 14.0)
+
             summary = tracker.fish_summary()
-            # Grouped by (fish_name, stars)
-            self.assertIn(("Lemonpeel Angelfish", 4, 1, 45), summary)
-            self.assertIn(("Lemonpeel Angelfish", 1, 1, 10), summary)
-            self.assertIn(("Carp", 2, 1, 15), summary)
+            # Sorted by stars desc: 4★ first, then 2★, then 1★
+            self.assertEqual(
+                summary,
+                [
+                    ("Lemonpeel Angelfish", 4, 1, 45),
+                    ("Carp", 2, 1, 15),
+                    ("Lemonpeel Angelfish", 1, 1, 10),
+                ],
+            )
 
 
 class TestBaitEnergyTracker(unittest.TestCase):

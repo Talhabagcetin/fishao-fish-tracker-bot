@@ -192,11 +192,12 @@ class SessionTracker:
         return sum(e.exp for e in self.history)
 
     @property
-    def exp_per_hour(self) -> float:
-        elapsed_s = (datetime.now() - self.started_at).total_seconds()
-        if elapsed_s < 5.0 or self.total_exp == 0:
+    def exp_per_cast(self) -> float:
+        """Average EXP per cast (uses bait/energy spent when available, else caught fish count)."""
+        casts = self.energy_used if self.energy_used > 0 else self.total
+        if casts <= 0 or self.total_exp == 0:
             return 0.0
-        return self.total_exp / (elapsed_s / 3600.0)
+        return self.total_exp / casts
 
     @property
     def average_stars(self) -> float:
@@ -211,7 +212,7 @@ class SessionTracker:
         return self.history[-1] if self.history else None
 
     def fish_summary(self) -> list[tuple[str, int, int, int]]:
-        """Return [(fish_name, stars, count, total_exp), ...] sorted by count desc, stars desc, name."""
+        """Return [(fish_name, stars, count, total_exp), ...] sorted by stars desc, count desc, name."""
         agg: dict[tuple[str, int], list[int]] = {}
         for event in self.history:
             name = event.fish_name.strip()
@@ -223,7 +224,7 @@ class SessionTracker:
             agg[key][0] += 1
             agg[key][1] += event.exp
         items = [(name, stars, vals[0], vals[1]) for (name, stars), vals in agg.items()]
-        items.sort(key=lambda item: (-item[2], -item[1], item[0].lower()))
+        items.sort(key=lambda item: (-item[1], -item[2], item[0].lower()))
         return items
 
     def elapsed_formatted(self) -> str:

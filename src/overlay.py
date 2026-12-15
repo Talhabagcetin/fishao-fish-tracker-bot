@@ -455,7 +455,7 @@ class StarTrackerOverlay:
         self.lbl_total = self._make_metric_card(metrics_grid, 0, 0, "TOPLAM BALIK", "0", TEXT_MAIN)
         self.lbl_avg = self._make_metric_card(metrics_grid, 0, 1, "ORTALAMA", "0.00★", GOLD)
         self.lbl_exp = self._make_metric_card(metrics_grid, 1, 0, "TOPLAM EXP", "0", CYAN)
-        self.lbl_exp_rate = self._make_metric_card(metrics_grid, 1, 1, "EXP / SAAT", "0", GREEN)
+        self.lbl_exp_per_cast = self._make_metric_card(metrics_grid, 1, 1, "EXP / ATIŞ", "0.0", GREEN)
 
         # ── Energy (Bait-based) Card ──────────────────────────────────────────
         energy_card = tk.Frame(
@@ -783,7 +783,7 @@ class StarTrackerOverlay:
             counts = dict(self.session.counts)
             avg = self.session.average_stars
             total_exp = self.session.total_exp
-            exp_hr = self.session.exp_per_hour
+            exp_cast = self.session.exp_per_cast
             energy_used = self.session.energy_used
             current_bait = self.session.current_bait
             last = self.session.last_event
@@ -804,11 +804,10 @@ class StarTrackerOverlay:
                 )
 
         exp_fmt = f"{total_exp:,}".replace(",", ".")
-        exp_hr_fmt = f"{int(round(exp_hr)):,}".replace(",", ".")
         self.lbl_total.configure(text=str(total))
         self.lbl_avg.configure(text=f"{avg:.2f}★")
         self.lbl_exp.configure(text=exp_fmt)
-        self.lbl_exp_rate.configure(text=exp_hr_fmt)
+        self.lbl_exp_per_cast.configure(text=f"{exp_cast:.1f}")
         self.lbl_energy.configure(text=f"⚡ HARCANAN ENERJİ: {energy_used}")
         if self.config.bait_roi is None:
             self.lbl_bait.configure(text="Yem Seçilmedi", fg=TEXT_DIM)
