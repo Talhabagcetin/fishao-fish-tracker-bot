@@ -934,7 +934,9 @@ class StarTrackerOverlay:
         self.btn_bait = self._make_btn(btn_row1, "", self._select_bait_roi)
         self.btn_bait.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
         self.btn_cal = self._make_btn(btn_row1, "", self._open_calibration)
-        self.btn_cal.pack(side=tk.LEFT, expand=True, fill=tk.X)
+        self.btn_cal.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_reset_areas = self._make_btn(btn_row1, "", self._reset_areas)
+        self.btn_reset_areas.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
         btn_row2 = tk.Frame(self.body, bg=BG_APP)
         btn_row2.pack(fill=tk.X, padx=12, pady=(0, 12))
@@ -1035,6 +1037,7 @@ class StarTrackerOverlay:
         self.btn_popup.configure(text=tr(lang, "btn_select_popup"))
         self.btn_bait.configure(text=tr(lang, "btn_select_bait"))
         self.btn_cal.configure(text=tr(lang, "btn_calibrate"))
+        self.btn_reset_areas.configure(text=tr(lang, "btn_reset_areas"))
         self.btn_undo.configure(text=tr(lang, "btn_undo"))
         self.btn_save.configure(text=tr(lang, "btn_save"))
         self.btn_reset.configure(text=tr(lang, "btn_reset"))
@@ -1302,15 +1305,11 @@ class StarTrackerOverlay:
         )
 
     def _reset_session(self) -> None:
+        """Reset only session stats (fish, stars, EXP, energy, timer) while keeping selected areas."""
         lang = self.config.language
         with self._session_lock:
             has_data = self.session.total > 0 or self.session.energy_used > 0
-        has_areas = (
-            self.config.roi is not None
-            or self.config.popup_roi is not None
-            or self.config.bait_roi is not None
-        )
-        if has_data or has_areas:
+        if has_data:
             ok = messagebox.askyesno(
                 tr(lang, "msg_reset_title"),
                 tr(lang, "msg_reset_body"),
@@ -1318,9 +1317,32 @@ class StarTrackerOverlay:
             )
             if not ok:
                 return
-        self.running = False
         with self._session_lock:
             self.session.reset()
+        with self._state_lock:
+            self.state_machine.reset()
+        self._refresh_stats()
+
+    def _reset_areas(self) -> None:
+        """Clear only selected screen ROIs (catch box & bait box) while keeping session stats."""
+        lang = self.config.language
+        has_areas = (
+            self.config.roi is not None
+            or self.config.popup_roi is not None
+            or self.config.bait_roi is not None
+        )
+        if not has_areas:
+            return
+        ok = messagebox.askyesno(
+            tr(lang, "msg_reset_areas_title"),
+            tr(lang, "msg_reset_areas_body"),
+            parent=self.root,
+        )
+        if not ok:
+            return
+        self.running = False
+        with self._session_lock:
+            self.session.bait_tracker.reset_baseline()
         with self._state_lock:
             self.config.roi = None
             self.config.popup_roi = None
