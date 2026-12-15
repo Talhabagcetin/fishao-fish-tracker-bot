@@ -1,0 +1,5537 @@
+[
+  {
+    "id": 14,
+    "name": "Piranha",
+    "name_tr": "Pirana Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 154
+  },
+  {
+    "id": 15,
+    "name": "Arapaima",
+    "name_tr": "Arapayma",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 245
+  },
+  {
+    "id": 16,
+    "name": "Barbel",
+    "name_tr": "Karakeçi Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 40
+  },
+  {
+    "id": 17,
+    "name": "Bitterling",
+    "name_tr": "Acıbalık",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 18,
+    "name": "Largemouth Bass",
+    "name_tr": "Geniş ağızlı Levrek",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 20,
+    "name": "Bluegill",
+    "name_tr": "Ay Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 22,
+    "name": "Blue Marlin",
+    "name_tr": "Mavi Marlin",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 560
+  },
+  {
+    "id": 28,
+    "name": "Common Carp",
+    "name_tr": "Sazan Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 32,
+    "name": "Wels Catfish",
+    "name_tr": "Atbalığı",
+    "stars": 4,
+    "price_min": 108,
+    "price_max": 176,
+    "fallback_price": 157
+  },
+  {
+    "id": 33,
+    "name": "Beluga Sturgeon",
+    "name_tr": "Mersin Morinası",
+    "stars": 5,
+    "price_min": 360,
+    "price_max": 585,
+    "fallback_price": 305
+  },
+  {
+    "id": 34,
+    "name": "Arctic Char",
+    "name_tr": "Kutup Alabalığı",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 27
+  },
+  {
+    "id": 35,
+    "name": "Cherry Salmon",
+    "name_tr": "Japon Sombalığı",
+    "stars": 2,
+    "price_min": 21,
+    "price_max": 35,
+    "fallback_price": 32
+  },
+  {
+    "id": 36,
+    "name": "Coelacanth",
+    "name_tr": "Kolekant",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 469
+  },
+  {
+    "id": 37,
+    "name": "Crucian Carp",
+    "name_tr": "Havuz Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 38,
+    "name": "Dab",
+    "name_tr": "Limanda",
+    "stars": 1,
+    "price_min": 10,
+    "price_max": 16,
+    "fallback_price": 11
+  },
+  {
+    "id": 40,
+    "name": "Common Dace",
+    "name_tr": "Gümüşlü Balık",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 41,
+    "name": "Golden Dorado",
+    "name_tr": "Altın Dorado",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 462
+  },
+  {
+    "id": 42,
+    "name": "Eel",
+    "name_tr": "Yılanbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 43,
+    "name": "Freshwater Goby",
+    "name_tr": "Tatlısu Kaya Balıığı (kilitli gölet)",
+    "stars": 1,
+    "price_min": 12,
+    "price_max": 19,
+    "fallback_price": 10
+  },
+  {
+    "id": 44,
+    "name": "Gar",
+    "name_tr": "Zargana",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 75
+  },
+  {
+    "id": 45,
+    "name": "Giant Snakehead",
+    "name_tr": "Dev Yılanbaş",
+    "stars": 3,
+    "price_min": 58,
+    "price_max": 94,
+    "fallback_price": 100
+  },
+  {
+    "id": 46,
+    "name": "Goldcarp",
+    "name_tr": "Altın Sazan",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 340
+  },
+  {
+    "id": 47,
+    "name": "Hammerhead Shark",
+    "name_tr": "Çekiçbalığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 193
+  },
+  {
+    "id": 48,
+    "name": "Horse Mackerel",
+    "name_tr": "İstavrit",
+    "stars": 1,
+    "price_min": 10,
+    "price_max": 16,
+    "fallback_price": 8
+  },
+  {
+    "id": 49,
+    "name": "Chinook Salmon",
+    "name_tr": "Kral Somon",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 135
+  },
+  {
+    "id": 50,
+    "name": "Ocean Sunfish",
+    "name_tr": "Pervane Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 83
+  },
+  {
+    "id": 51,
+    "name": "Yellow Perch",
+    "name_tr": "Sarı Levrek",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 52,
+    "name": "Atlantic Bluefin Tuna",
+    "name_tr": "Mavi Yüzgeçli Orkinos",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 73
+  },
+  {
+    "id": 54,
+    "name": "Olive Flounder",
+    "name_tr": "Yeşil Pisi Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 9
+  },
+  {
+    "id": 55,
+    "name": "Pale Chub",
+    "name_tr": "Zakko",
+    "stars": 1,
+    "price_min": 7,
+    "price_max": 12,
+    "fallback_price": 12
+  },
+  {
+    "id": 56,
+    "name": "Pond Smelt",
+    "name_tr": "Göl Gümüşbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 53
+  },
+  {
+    "id": 57,
+    "name": "Puffer Fish",
+    "name_tr": "Kirpi Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 58,
+    "name": "Rainbow Trout",
+    "name_tr": "Gökkuşağı Alabalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 11
+  },
+  {
+    "id": 59,
+    "name": "Red Snapper",
+    "name_tr": "Kırlangıç Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 60,
+    "name": "Common Salmon",
+    "name_tr": "Somon Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 61,
+    "name": "Sea Bass",
+    "name_tr": "Deniz Levreği",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 62,
+    "name": "Shark",
+    "name_tr": "Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 361
+  },
+  {
+    "id": 63,
+    "name": "Pike",
+    "name_tr": "Turnabalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 156
+  },
+  {
+    "id": 64,
+    "name": "Bream",
+    "name_tr": "Çipura",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 13
+  },
+  {
+    "id": 65,
+    "name": "Orangespotted Sunfish",
+    "name_tr": "Benekli Güneş Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 102
+  },
+  {
+    "id": 66,
+    "name": "Tench",
+    "name_tr": "Kadife Balığı",
+    "stars": 2,
+    "price_min": 21,
+    "price_max": 35,
+    "fallback_price": 22
+  },
+  {
+    "id": 67,
+    "name": "Black Acara",
+    "name_tr": "Siyah Acara",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 68,
+    "name": "Spotted Sorubim",
+    "name_tr": "Benekli Yayın Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 42
+  },
+  {
+    "id": 69,
+    "name": "Electric Eel",
+    "name_tr": "Elektrikli Yılan Balığı",
+    "stars": 5,
+    "price_min": 1152,
+    "price_max": 1872,
+    "fallback_price": 1293
+  },
+  {
+    "id": 70,
+    "name": "Blackfin Pearlfish",
+    "name_tr": "Siyah Yüzgeçli İncibalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 71,
+    "name": "Marbled Headstander",
+    "name_tr": "Benekli Amudakalkan Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 72,
+    "name": "Pike Cichlid",
+    "name_tr": "Turnabalığı Ciklet",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 73,
+    "name": "Sergeant Major",
+    "name_tr": "Papaz Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 11
+  },
+  {
+    "id": 74,
+    "name": "Honeycomb Cowfish",
+    "name_tr": "Uzun Kuyruklu Sandıkbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 75,
+    "name": "Barracuda",
+    "name_tr": "Baracuda",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 67
+  },
+  {
+    "id": 76,
+    "name": "Tarpon Atlantic",
+    "name_tr": "Tarpon Balığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 316
+  },
+  {
+    "id": 77,
+    "name": "Rainbow Runner",
+    "name_tr": "Gökkuşağı Sarıkuyruk Balığı",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 84
+  },
+  {
+    "id": 80,
+    "name": "Pacuma Toadfish",
+    "name_tr": "Pakuma Balon Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 102
+  },
+  {
+    "id": 81,
+    "name": "Leerfish",
+    "name_tr": "İskender Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 82,
+    "name": "Coral Hind",
+    "name_tr": "Mercan Hani Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 83,
+    "name": "Sardinella",
+    "name_tr": "Sardalya",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 84,
+    "name": "Kaluga Sturgeon",
+    "name_tr": "Kaluga Mersin Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 930
+  },
+  {
+    "id": 85,
+    "name": "Queen Angelfish",
+    "name_tr": "Kraliçe Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 26
+  },
+  {
+    "id": 86,
+    "name": "Blue Striped Grunt",
+    "name_tr": "Mavi Çizgili İsparoz",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 87,
+    "name": "Nassau Grouper",
+    "name_tr": "Nassau Hani Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 88,
+    "name": "French Angelfish",
+    "name_tr": "Fransız Melek Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 98
+  },
+  {
+    "id": 89,
+    "name": "Wenchman",
+    "name_tr": "Kapan",
+    "stars": 2,
+    "price_min": 27,
+    "price_max": 43,
+    "fallback_price": 28
+  },
+  {
+    "id": 90,
+    "name": "Sargassum Triggerfish",
+    "name_tr": "Sargassum Domuz Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 91,
+    "name": "Pearly Razorfish",
+    "name_tr": "Ustura Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 92,
+    "name": "Bigeye Scad",
+    "name_tr": "İrigöz İstavrit",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 93,
+    "name": "Ariidae",
+    "name_tr": "Deniz Kedileri",
+    "stars": 4,
+    "price_min": 130,
+    "price_max": 211,
+    "fallback_price": 100
+  },
+  {
+    "id": 94,
+    "name": "Livingston's Cichlid",
+    "name_tr": "Livingston Ciklet Balığı",
+    "stars": 2,
+    "price_min": 16,
+    "price_max": 26,
+    "fallback_price": 25
+  },
+  {
+    "id": 95,
+    "name": "Giant Gourami",
+    "name_tr": "Dev Gurami",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 287
+  },
+  {
+    "id": 96,
+    "name": "Golden Arowana",
+    "name_tr": "Altın Arowana",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 71
+  },
+  {
+    "id": 97,
+    "name": "North African Catfish",
+    "name_tr": "Kuzey Afrika Yayın Balığı",
+    "stars": 3,
+    "price_min": 43,
+    "price_max": 70,
+    "fallback_price": 38
+  },
+  {
+    "id": 98,
+    "name": "Elongate Tigerfish",
+    "name_tr": "Geniş Kaplan Balığı",
+    "stars": 3,
+    "price_min": 43,
+    "price_max": 70,
+    "fallback_price": 63
+  },
+  {
+    "id": 99,
+    "name": "Cornish Jack",
+    "name_tr": "Afrika Sazanı",
+    "stars": 5,
+    "price_min": 432,
+    "price_max": 702,
+    "fallback_price": 457
+  },
+  {
+    "id": 100,
+    "name": "Nile Tilapia",
+    "name_tr": "Nil Tilapisi",
+    "stars": 1,
+    "price_min": 6,
+    "price_max": 10,
+    "fallback_price": 9
+  },
+  {
+    "id": 101,
+    "name": "African Butter Catfish",
+    "name_tr": "Afrika Tereyağı Yayını",
+    "stars": 2,
+    "price_min": 16,
+    "price_max": 26,
+    "fallback_price": 18
+  },
+  {
+    "id": 102,
+    "name": "Clownfish",
+    "name_tr": "Palyaço Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 105,
+    "name": "Common Rudd",
+    "name_tr": "Kızılkanat",
+    "stars": 1,
+    "price_min": 5,
+    "price_max": 8,
+    "fallback_price": 7
+  },
+  {
+    "id": 107,
+    "name": "Nile Perch",
+    "name_tr": "Nil Levreği",
+    "stars": 4,
+    "price_min": 130,
+    "price_max": 211,
+    "fallback_price": 217
+  },
+  {
+    "id": 108,
+    "name": "Walleye",
+    "name_tr": "Gözlü Levrek",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 49
+  },
+  {
+    "id": 109,
+    "name": "Peacock Bass",
+    "name_tr": "Uzun Levrek",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 110,
+    "name": "Largemouth Yellowfish",
+    "name_tr": "Geniş Ağızlı Sarıbalık (kilitli gölet)",
+    "stars": 3,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 125
+  },
+  {
+    "id": 111,
+    "name": "Freshwater Drum",
+    "name_tr": "Eşkina Balığı",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 60
+  },
+  {
+    "id": 112,
+    "name": "Clown Featherback",
+    "name_tr": "Kambur Palyaço Balığı",
+    "stars": 3,
+    "price_min": 58,
+    "price_max": 94,
+    "fallback_price": 96
+  },
+  {
+    "id": 113,
+    "name": "Chinese False Gudgeon",
+    "name_tr": "Çin Yem Balığı",
+    "stars": 1,
+    "price_min": 7,
+    "price_max": 12,
+    "fallback_price": 10
+  },
+  {
+    "id": 114,
+    "name": "Horseface Loach",
+    "name_tr": "Atburunlu Çopra Balığı",
+    "stars": 2,
+    "price_min": 21,
+    "price_max": 35,
+    "fallback_price": 37
+  },
+  {
+    "id": 115,
+    "name": "Chinese Sturgeon",
+    "name_tr": "Çin Mersin Balığı",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 292
+  },
+  {
+    "id": 116,
+    "name": "Catla",
+    "name_tr": "Hint Sazanı",
+    "stars": 2,
+    "price_min": 21,
+    "price_max": 35,
+    "fallback_price": 17
+  },
+  {
+    "id": 117,
+    "name": "Elephantfish",
+    "name_tr": "Filbalığı",
+    "stars": 4,
+    "price_min": 346,
+    "price_max": 562,
+    "fallback_price": 303
+  },
+  {
+    "id": 118,
+    "name": "Opah",
+    "name_tr": "Aybalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 133
+  },
+  {
+    "id": 119,
+    "name": "Silver Scabbardfish",
+    "name_tr": "Çatalkuyruk Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 102
+  },
+  {
+    "id": 120,
+    "name": "Thicklip Grey Mullet",
+    "name_tr": "Mavri Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 121,
+    "name": "Atlantic Herring",
+    "name_tr": "Atlantik Ringası",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 122,
+    "name": "Tope Shark",
+    "name_tr": "Camgöz Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 123,
+    "name": "European Conger",
+    "name_tr": "Mığrı Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 372
+  },
+  {
+    "id": 124,
+    "name": "Lesser Weever",
+    "name_tr": "Varsam Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 125,
+    "name": "Haddock",
+    "name_tr": "Mezgit Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 126,
+    "name": "Goldsilk Bream",
+    "name_tr": "Çipura Balığı",
+    "stars": 2,
+    "price_min": 32,
+    "price_max": 52,
+    "fallback_price": 56
+  },
+  {
+    "id": 127,
+    "name": "Electric Catfish",
+    "name_tr": "Elektrikli Yayın Balığı",
+    "stars": 4,
+    "price_min": 259,
+    "price_max": 421,
+    "fallback_price": 373
+  },
+  {
+    "id": 128,
+    "name": "Brown Trout",
+    "name_tr": "Deniz Alabalığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 129,
+    "name": "Alligator Gar",
+    "name_tr": "Timsah Balığı",
+    "stars": 5,
+    "price_min": 1152,
+    "price_max": 1872,
+    "fallback_price": 1333
+  },
+  {
+    "id": 130,
+    "name": "Atlantic Wolffish",
+    "name_tr": "Şeytan Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 909
+  },
+  {
+    "id": 131,
+    "name": "Bigmouth Buffalo",
+    "name_tr": "Buffalo Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 54
+  },
+  {
+    "id": 132,
+    "name": "Grayling",
+    "name_tr": "Gölge Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 8
+  },
+  {
+    "id": 133,
+    "name": "Flame Angelfish",
+    "name_tr": "Alevli Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 42
+  },
+  {
+    "id": 134,
+    "name": "Golden Perch",
+    "name_tr": "Altın Levrek",
+    "stars": 3,
+    "price_min": 115,
+    "price_max": 187,
+    "fallback_price": 209
+  },
+  {
+    "id": 135,
+    "name": "Goliath Tigerfish",
+    "name_tr": "Dev Kaplan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 277
+  },
+  {
+    "id": 136,
+    "name": "Green Sawfish",
+    "name_tr": "Yeşil Testere Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 327
+  },
+  {
+    "id": 137,
+    "name": "Lake Sturgeon",
+    "name_tr": "Göl Mersin Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 456
+  },
+  {
+    "id": 138,
+    "name": "Lionhead Goldfish",
+    "name_tr": "Japon Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 448
+  },
+  {
+    "id": 139,
+    "name": "Murray Cod",
+    "name_tr": "Murray Morina Balığı",
+    "stars": 3,
+    "price_min": 115,
+    "price_max": 187,
+    "fallback_price": 190
+  },
+  {
+    "id": 140,
+    "name": "Oscar",
+    "name_tr": "Astronot Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 146
+  },
+  {
+    "id": 141,
+    "name": "Painted Comber",
+    "name_tr": "Çizgili Hani Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 142,
+    "name": "Payara",
+    "name_tr": "Payara",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 265
+  },
+  {
+    "id": 143,
+    "name": "Pink Salmon",
+    "name_tr": "Pembe Sombalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 127
+  },
+  {
+    "id": 144,
+    "name": "Sailfish",
+    "name_tr": "Yelken Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 1012
+  },
+  {
+    "id": 145,
+    "name": "Sleepy Cod",
+    "name_tr": "Tembel Morina Balığı",
+    "stars": 2,
+    "price_min": 43,
+    "price_max": 69,
+    "fallback_price": 68
+  },
+  {
+    "id": 146,
+    "name": "Sockeye Salmon",
+    "name_tr": "Kızıl Somon",
+    "stars": 4,
+    "price_min": 108,
+    "price_max": 176,
+    "fallback_price": 85
+  },
+  {
+    "id": 147,
+    "name": "Tailspot Ctenopoma",
+    "name_tr": "Benekli Tenopoma",
+    "stars": 2,
+    "price_min": 43,
+    "price_max": 69,
+    "fallback_price": 42
+  },
+  {
+    "id": 148,
+    "name": "Tambaqui",
+    "name_tr": "Paku",
+    "stars": 2,
+    "price_min": 43,
+    "price_max": 69,
+    "fallback_price": 47
+  },
+  {
+    "id": 149,
+    "name": "Weever Fish",
+    "name_tr": "Trakonya",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 150,
+    "name": "Golden Trout",
+    "name_tr": "Altın Alabalık",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 223
+  },
+  {
+    "id": 151,
+    "name": "Brook Trout",
+    "name_tr": "Dere Alabalığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 152,
+    "name": "Tiger Trout",
+    "name_tr": "Kaplan Alabalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 336
+  },
+  {
+    "id": 154,
+    "name": "Common Octopus",
+    "name_tr": "Ahtapot",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 233
+  },
+  {
+    "id": 155,
+    "name": "Occelate River Stingray",
+    "name_tr": "Nehir Vatozu",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 79
+  },
+  {
+    "id": 156,
+    "name": "Deepwater Sculpin",
+    "name_tr": "Derinsu İskorpit Balığı",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 52
+  },
+  {
+    "id": 157,
+    "name": "Mad Barb",
+    "name_tr": "Sultan Balığı",
+    "stars": 3,
+    "price_min": 58,
+    "price_max": 94,
+    "fallback_price": 44
+  },
+  {
+    "id": 158,
+    "name": "Siamese Tigerfish",
+    "name_tr": "Siyam Kaplan Balığı",
+    "stars": 3,
+    "price_min": 43,
+    "price_max": 70,
+    "fallback_price": 49
+  },
+  {
+    "id": 159,
+    "name": "Sailray",
+    "name_tr": "Yelkenli Vatoz",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 25
+  },
+  {
+    "id": 160,
+    "name": "European Flounder",
+    "name_tr": "Pisi Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 161,
+    "name": "Eastern Mudminnow",
+    "name_tr": "Golyan Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 162,
+    "name": "European Perch",
+    "name_tr": "Tatlısu Levreği",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 164,
+    "name": "Goldfish",
+    "name_tr": "Kırmızıbalık",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 40
+  },
+  {
+    "id": 165,
+    "name": "European Chub",
+    "name_tr": "Tatlısu Kefali",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 166,
+    "name": "Zander",
+    "name_tr": "Sudak Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 114
+  },
+  {
+    "id": 167,
+    "name": "Black Bullhead",
+    "name_tr": "Kara Yayın Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 168,
+    "name": "Barreleye",
+    "name_tr": "Fıçıgöz",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 247
+  },
+  {
+    "id": 169,
+    "name": "Red Scorpionfish",
+    "name_tr": "Altıın İskorpit",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 487
+  },
+  {
+    "id": 170,
+    "name": "Dolly Varden",
+    "name_tr": "Dolly Varden Alabalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 46
+  },
+  {
+    "id": 171,
+    "name": "Suckermouth Catfish",
+    "name_tr": "Geniş Ağızlı Yayın Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 98
+  },
+  {
+    "id": 172,
+    "name": "Paddlefish",
+    "name_tr": "Kaşık Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 327
+  },
+  {
+    "id": 173,
+    "name": "Lionfish",
+    "name_tr": "Aslan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 507
+  },
+  {
+    "id": 174,
+    "name": "Smooth Trunkfish",
+    "name_tr": "Sandık Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 175,
+    "name": "Rainbow Parrotfish",
+    "name_tr": "Gökkuşağı Papağan Ciklet",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 77
+  },
+  {
+    "id": 176,
+    "name": "Humpback Anglerfish",
+    "name_tr": "Kambur Fener Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 284
+  },
+  {
+    "id": 177,
+    "name": "Mekong Giant Catfish",
+    "name_tr": "Mekong Dev Kedi Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 126
+  },
+  {
+    "id": 179,
+    "name": "Rock Bass",
+    "name_tr": "Kaya Levreği",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 17
+  },
+  {
+    "id": 180,
+    "name": "Mandarinfish",
+    "name_tr": "Mandalina Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 310
+  },
+  {
+    "id": 181,
+    "name": "Smallmouth Bass",
+    "name_tr": "Yassı ağızlı Levrek",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 182,
+    "name": "Spotted Bass",
+    "name_tr": "Benekli Levrek",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 11
+  },
+  {
+    "id": 183,
+    "name": "Common Dolphinfish",
+    "name_tr": "Lambuga",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 92
+  },
+  {
+    "id": 184,
+    "name": "Flying Fish",
+    "name_tr": "Uçanbalık",
+    "stars": 2,
+    "price_min": 12,
+    "price_max": 17,
+    "fallback_price": 24
+  },
+  {
+    "id": 185,
+    "name": "Giant Moray",
+    "name_tr": "Dev Müren",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 126
+  },
+  {
+    "id": 187,
+    "name": "Bagarius",
+    "name_tr": "Pisi Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 79
+  },
+  {
+    "id": 188,
+    "name": "Freshwater Hatchetfish",
+    "name_tr": "Tatlı Su Karınlı Balık",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 189,
+    "name": "Black Crappy",
+    "name_tr": "Kara Güneş Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 190,
+    "name": "Common Bleak",
+    "name_tr": "İnci Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 191,
+    "name": "Guppy",
+    "name_tr": "Lepistes",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 192,
+    "name": "Giant Barb",
+    "name_tr": "Dev Barbun",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 99
+  },
+  {
+    "id": 193,
+    "name": "Discus",
+    "name_tr": "Diskus",
+    "stars": 2,
+    "price_min": 53,
+    "price_max": 87,
+    "fallback_price": 93
+  },
+  {
+    "id": 194,
+    "name": "Bagrus Bajad",
+    "name_tr": "Bagrus Kedi Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 13
+  },
+  {
+    "id": 195,
+    "name": "Black Buffalo",
+    "name_tr": "Kara Bufalo",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 196,
+    "name": "Midas Cichlid",
+    "name_tr": "Midas Çıtçıt",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 74
+  },
+  {
+    "id": 197,
+    "name": "Danube Salmon",
+    "name_tr": "Tuna Somonu",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 401
+  },
+  {
+    "id": 198,
+    "name": "Rainbow Darter",
+    "name_tr": "Gökkuşağı Yılanboyun",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 13
+  },
+  {
+    "id": 199,
+    "name": "Marbled Lungfish",
+    "name_tr": "Benekli Ciğer Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 51
+  },
+  {
+    "id": 200,
+    "name": "African Knifefish",
+    "name_tr": "Afrika Bıçak Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 201,
+    "name": "Burbot",
+    "name_tr": "Tatlı Su Gelinciği",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 41
+  },
+  {
+    "id": 202,
+    "name": "Ripsaw Catfish",
+    "name_tr": "Hızar Yayını",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 203,
+    "name": "Vandellia",
+    "name_tr": "Candiru",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 127
+  },
+  {
+    "id": 204,
+    "name": "Tiger Muskellunge",
+    "name_tr": "Kaplan Müreni",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 162
+  },
+  {
+    "id": 205,
+    "name": "Bull Shark",
+    "name_tr": "Boğa Köpek Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 305
+  },
+  {
+    "id": 206,
+    "name": "Giant Freshwater Stingray",
+    "name_tr": "Dev Tatlı Su Vatosu",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 347
+  },
+  {
+    "id": 207,
+    "name": "Texas Cichlid",
+    "name_tr": "Teksas Çıtçıtı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 13
+  },
+  {
+    "id": 208,
+    "name": "Flathead Catfish",
+    "name_tr": "Yassı Başlı Yayın Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 25
+  },
+  {
+    "id": 209,
+    "name": "Bull Trout",
+    "name_tr": "Boğa Alabalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 38
+  },
+  {
+    "id": 210,
+    "name": "Apache Trout",
+    "name_tr": "Apaçi Alabalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 453
+  },
+  {
+    "id": 211,
+    "name": "Blue Catfish",
+    "name_tr": "Mavi Yayın Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 106
+  },
+  {
+    "id": 212,
+    "name": "Alpine Bullhead",
+    "name_tr": "Alp Dere İskorpiti",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 213,
+    "name": "Zingel Streber",
+    "name_tr": "Zingel Şitreber",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 9
+  },
+  {
+    "id": 214,
+    "name": "Pumpkinseed Sunfish",
+    "name_tr": "Kabak Güneş Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 215,
+    "name": "Fourhorned Sculpin",
+    "name_tr": "Dört Burunlu İskorpit",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 29
+  },
+  {
+    "id": 216,
+    "name": "Red-Striped Rasbora",
+    "name_tr": "Kırmızı Çizgili Golyan",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 100
+  },
+  {
+    "id": 217,
+    "name": "Striped Headstander",
+    "name_tr": "Çizgili Baş",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 218,
+    "name": "Blue Lyretail",
+    "name_tr": "Mavi Lir Kuyruk",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 219,
+    "name": "Whitebarred Catfish",
+    "name_tr": "Beyaz Çizgili Yayın Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 220,
+    "name": "Kuhli Loach",
+    "name_tr": "Taşısıran Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 115
+  },
+  {
+    "id": 221,
+    "name": "Freshwater Butterflyfish",
+    "name_tr": "Tatlı Su Kelebek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 222,
+    "name": "Fire Eel",
+    "name_tr": "Ateş Yılan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 336
+  },
+  {
+    "id": 223,
+    "name": "Amazon Leaf Fish",
+    "name_tr": "Amazon Yaprak Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 125
+  },
+  {
+    "id": 224,
+    "name": "Bowfin",
+    "name_tr": "Kel Turna Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 44
+  },
+  {
+    "id": 225,
+    "name": "White Sturgeon",
+    "name_tr": "Beyaz Mersin Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 358
+  },
+  {
+    "id": 226,
+    "name": "Hucho Taimen",
+    "name_tr": "Tuna Somon Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 137
+  },
+  {
+    "id": 227,
+    "name": "Giant Oarfish",
+    "name_tr": "Dev Kürek Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 241
+  },
+  {
+    "id": 228,
+    "name": "Dwarf Pufferfish",
+    "name_tr": "Cüce Balon Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 72
+  },
+  {
+    "id": 229,
+    "name": "Rainbowfish",
+    "name_tr": "Gökkuşağı Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 111
+  },
+  {
+    "id": 230,
+    "name": "Paroon Shark",
+    "name_tr": "Challanger Köpek Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 399
+  },
+  {
+    "id": 231,
+    "name": "Silver Arowana",
+    "name_tr": "Gümüş Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 248
+  },
+  {
+    "id": 232,
+    "name": "Asian Arowana",
+    "name_tr": "Asya Arowanası",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 265
+  },
+  {
+    "id": 233,
+    "name": "Siamese Fighting Fish",
+    "name_tr": "Siyam Dövüş Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 30
+  },
+  {
+    "id": 234,
+    "name": "Congo Pufferfish",
+    "name_tr": "Kongo Balon Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 8
+  },
+  {
+    "id": 235,
+    "name": "Hairy Pufferfish",
+    "name_tr": "Tüylü Balon Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 236,
+    "name": "Chaca Chaca Catfish",
+    "name_tr": "Çaça Yayınbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 67
+  },
+  {
+    "id": 237,
+    "name": "Freshwater Lionfish",
+    "name_tr": "Tatlı Su Aslan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 252
+  },
+  {
+    "id": 238,
+    "name": "Sharpnose Sevengill Shark",
+    "name_tr": "Boz Camgöz",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 40
+  },
+  {
+    "id": 239,
+    "name": "Frilled Shark",
+    "name_tr": "Yakalı Köpekbalığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 1278
+  },
+  {
+    "id": 240,
+    "name": "Bramble Shark",
+    "name_tr": "Çivili Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 268
+  },
+  {
+    "id": 241,
+    "name": "Dogfish Shark",
+    "name_tr": "Küçük Köpekbalığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 284
+  },
+  {
+    "id": 242,
+    "name": "Prickly Shark",
+    "name_tr": "Dikenli Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 71
+  },
+  {
+    "id": 243,
+    "name": "Angel Shark",
+    "name_tr": "Melek Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 519
+  },
+  {
+    "id": 244,
+    "name": "Horn Shark",
+    "name_tr": "Boynuzlu Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 89
+  },
+  {
+    "id": 245,
+    "name": "Spotted Wobbegong",
+    "name_tr": "Halı Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 37
+  },
+  {
+    "id": 246,
+    "name": "Zebra Shark",
+    "name_tr": "Zebra Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 128
+  },
+  {
+    "id": 247,
+    "name": "Nurse Shark",
+    "name_tr": "Hemşire Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 154
+  },
+  {
+    "id": 248,
+    "name": "Whale Shark",
+    "name_tr": "Balina Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 334
+  },
+  {
+    "id": 249,
+    "name": "Barbeled Houndshark",
+    "name_tr": "Sakallı Avcı Köpekbalığı",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 57
+  },
+  {
+    "id": 250,
+    "name": "Gollumshark",
+    "name_tr": "Gollum Köpekbalığı",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 120
+  },
+  {
+    "id": 251,
+    "name": "Coral Catshark",
+    "name_tr": "Mercan Lekeli Kedibalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 26
+  },
+  {
+    "id": 252,
+    "name": "Blue Shark",
+    "name_tr": "Mavi Köpekbalığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 232
+  },
+  {
+    "id": 253,
+    "name": "Tiger Shark",
+    "name_tr": "Pamuk Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 896
+  },
+  {
+    "id": 254,
+    "name": "Goblin Shark",
+    "name_tr": "Gulyabani Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 538
+  },
+  {
+    "id": 255,
+    "name": "Basking Shark",
+    "name_tr": "Büyük Camgöz",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 353
+  },
+  {
+    "id": 256,
+    "name": "Megamouth Shark",
+    "name_tr": "Bııyük Ağız Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 428
+  },
+  {
+    "id": 257,
+    "name": "Thresher Shark",
+    "name_tr": "Sapan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 457
+  },
+  {
+    "id": 258,
+    "name": "Longfin Mako Shark",
+    "name_tr": "Antenli Mako Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 117
+  },
+  {
+    "id": 259,
+    "name": "Great White Shark",
+    "name_tr": "Büyük Beyaz Köpekbalığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 1196
+  },
+  {
+    "id": 260,
+    "name": "Lake Trout",
+    "name_tr": "Gölşehir",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 68
+  },
+  {
+    "id": 261,
+    "name": "Chinese Paddlefish",
+    "name_tr": "Çin Kaşık Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 844
+  },
+  {
+    "id": 262,
+    "name": "Albino Catfish",
+    "name_tr": "Albino Yayın Balığı",
+    "stars": 5,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 1539
+  },
+  {
+    "id": 263,
+    "name": "Silver Carp",
+    "name_tr": "Gümüş Sazan",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 247
+  },
+  {
+    "id": 264,
+    "name": "South American Lungfish",
+    "name_tr": "Güney Amerika Akciğerli Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 71
+  },
+  {
+    "id": 265,
+    "name": "Ballan Wrasse",
+    "name_tr": "Lapin Balığı",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 119
+  },
+  {
+    "id": 266,
+    "name": "Bowmouth Guitarfish",
+    "name_tr": "Gitar Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 72
+  },
+  {
+    "id": 267,
+    "name": "Giant Grouper",
+    "name_tr": "Dev Orfoz",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 124
+  },
+  {
+    "id": 268,
+    "name": "Halibut",
+    "name_tr": "Dil Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 788
+  },
+  {
+    "id": 269,
+    "name": "Humphead Parrotfish",
+    "name_tr": "Kambur Kafalı Dev Balık",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 153
+  },
+  {
+    "id": 270,
+    "name": "Spotted Handfish",
+    "name_tr": "Benekli Fener Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 258
+  },
+  {
+    "id": 271,
+    "name": "Leafy Seadragon",
+    "name_tr": "Yapraklı Deniz Ejderi",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 478
+  },
+  {
+    "id": 272,
+    "name": "Muraena Augusti",
+    "name_tr": "Benekli Müren Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 146
+  },
+  {
+    "id": 273,
+    "name": "Persian Sturgeon",
+    "name_tr": "Persian Mersin Balığı",
+    "stars": 5,
+    "price_min": 360,
+    "price_max": 585,
+    "fallback_price": 286
+  },
+  {
+    "id": 274,
+    "name": "Queen Triggerfish",
+    "name_tr": "Kraliçe Tetik Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 275,
+    "name": "Starry Sturgeon",
+    "name_tr": "Yıldızlı Mersin Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 287
+  },
+  {
+    "id": 276,
+    "name": "European Sea Sturgeon",
+    "name_tr": "Avrupa Deniz Mersin Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 961
+  },
+  {
+    "id": 277,
+    "name": "Red-Tail Golden Arowana",
+    "name_tr": "Kırmızı Kuyruklu Altın Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 276
+  },
+  {
+    "id": 278,
+    "name": "Black Arowana",
+    "name_tr": "Siyah Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 280
+  },
+  {
+    "id": 279,
+    "name": "African Arowana",
+    "name_tr": "Afrika Arowanası",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 34
+  },
+  {
+    "id": 280,
+    "name": "Green Arowana",
+    "name_tr": "Yeşil Arowana",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 116
+  },
+  {
+    "id": 281,
+    "name": "Green Red Arowana",
+    "name_tr": "Yeşil Kırmızı Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 259
+  },
+  {
+    "id": 282,
+    "name": "Yellow-Tail Arowana",
+    "name_tr": "Sarı Kuyruklu Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 259
+  },
+  {
+    "id": 283,
+    "name": "Asian Green Arowana",
+    "name_tr": "Asya Yeşil Arowana",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 939
+  },
+  {
+    "id": 284,
+    "name": "Platinum Golden Arowana",
+    "name_tr": "Platinyum Altın Arowana",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 216
+  },
+  {
+    "id": 285,
+    "name": "Jardini Arowana",
+    "name_tr": "Avustralya Arowana",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 121
+  },
+  {
+    "id": 286,
+    "name": "Blue Malayan Arowana",
+    "name_tr": "Mavi Malay Arowana",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2041
+  },
+  {
+    "id": 287,
+    "name": "Red Bellied Pacu",
+    "name_tr": "Kırmızı Karınlı Pirana",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 98
+  },
+  {
+    "id": 300,
+    "name": "Long-nosed Chimaera",
+    "name_tr": "Uzun burunlu Çimera",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 410
+  },
+  {
+    "id": 301,
+    "name": "Spearfish Remora",
+    "name_tr": "Remora Mızrak Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 302,
+    "name": "Scrawled Filefish",
+    "name_tr": "Benekli Dosya Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 53
+  },
+  {
+    "id": 303,
+    "name": "Treefish",
+    "name_tr": "Ağaç balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 304,
+    "name": "RibbonEel",
+    "name_tr": "Şerit Yılanbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 97
+  },
+  {
+    "id": 305,
+    "name": "Giant Oceanic Manta Ray",
+    "name_tr": "Dev Okyanus Vatozu",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 505
+  },
+  {
+    "id": 306,
+    "name": "Alabama Sturgeon",
+    "name_tr": "Alabama Mersin Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 377
+  },
+  {
+    "id": 307,
+    "name": "Giant Squid",
+    "name_tr": "Dev Kalamar",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 304
+  },
+  {
+    "id": 308,
+    "name": "Swordfish",
+    "name_tr": "Kılıçbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 216
+  },
+  {
+    "id": 309,
+    "name": "Gyrodus",
+    "name_tr": "Girodus",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 25
+  },
+  {
+    "id": 310,
+    "name": "Acanthodes",
+    "name_tr": "Akantodes",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 311,
+    "name": "Antiarchi",
+    "name_tr": "Antiarçi",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 17
+  },
+  {
+    "id": 312,
+    "name": "Dunkleosteus",
+    "name_tr": "Dunklestos",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 249
+  },
+  {
+    "id": 313,
+    "name": "Xiphactinus",
+    "name_tr": "Eksipaktinus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 71
+  },
+  {
+    "id": 314,
+    "name": "Titanichthys",
+    "name_tr": "Titaniktis",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 248
+  },
+  {
+    "id": 315,
+    "name": "Thelodus",
+    "name_tr": "Telodus",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 316,
+    "name": "Osteolepis",
+    "name_tr": "Osteolepis",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 89
+  },
+  {
+    "id": 317,
+    "name": "Pteraspis",
+    "name_tr": "Peraspis",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 227
+  },
+  {
+    "id": 318,
+    "name": "Platysomus",
+    "name_tr": "Platisomus",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 319,
+    "name": "Cheirolepis",
+    "name_tr": "Çerolepis",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 144
+  },
+  {
+    "id": 320,
+    "name": "Materpiscis",
+    "name_tr": "Materpisis",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 321,
+    "name": "Macropoma",
+    "name_tr": "Makropoma",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 107
+  },
+  {
+    "id": 322,
+    "name": "Leedsichthys",
+    "name_tr": "Lidsistis",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 434
+  },
+  {
+    "id": 323,
+    "name": "Hyneria",
+    "name_tr": "Hinerya",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 29
+  },
+  {
+    "id": 324,
+    "name": "Helicoprion",
+    "name_tr": "Helikopriyon",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 219
+  },
+  {
+    "id": 325,
+    "name": "Megalodon",
+    "name_tr": "Megalodon",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 245
+  },
+  {
+    "id": 326,
+    "name": "Arandaspis",
+    "name_tr": "Arandaspis",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 51
+  },
+  {
+    "id": 327,
+    "name": "Aspidorhynchus",
+    "name_tr": "Aspidorinkus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 105
+  },
+  {
+    "id": 328,
+    "name": "Cladoselache",
+    "name_tr": "Kladoselaş",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 161
+  },
+  {
+    "id": 329,
+    "name": "Cheiracanthus",
+    "name_tr": "Keyrakantus",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 46
+  },
+  {
+    "id": 330,
+    "name": "Cobelodus",
+    "name_tr": "Kobelodus",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 426
+  },
+  {
+    "id": 331,
+    "name": "Coccosteus",
+    "name_tr": "Kokosteus",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 44
+  },
+  {
+    "id": 332,
+    "name": "Dapedium",
+    "name_tr": "Dapedium",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 32
+  },
+  {
+    "id": 333,
+    "name": "Drepanaspis",
+    "name_tr": "Drepanaspis",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 97
+  },
+  {
+    "id": 334,
+    "name": "Enchodus",
+    "name_tr": "Enkodus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 122
+  },
+  {
+    "id": 335,
+    "name": "Gyrosteus",
+    "name_tr": "Girosteus",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 490
+  },
+  {
+    "id": 336,
+    "name": "Moythomasia",
+    "name_tr": "Moytomasya",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 337,
+    "name": "Orthacanthus",
+    "name_tr": "Ortakantus",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 520
+  },
+  {
+    "id": 338,
+    "name": "Pharyngolepis",
+    "name_tr": "Faringolepis",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 339,
+    "name": "Pikaia",
+    "name_tr": "Pikaya",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 24
+  },
+  {
+    "id": 340,
+    "name": "Saurichthys",
+    "name_tr": "Sauriktis",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 399
+  },
+  {
+    "id": 341,
+    "name": "Semionotus",
+    "name_tr": "Semionotus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 103
+  },
+  {
+    "id": 342,
+    "name": "Stethacanthus",
+    "name_tr": "Stetakantus",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 526
+  },
+  {
+    "id": 343,
+    "name": "Xenacanthus",
+    "name_tr": "Zenakantus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 113
+  },
+  {
+    "id": 400,
+    "name": "Blue Tang",
+    "name_tr": "Mavi Cerrah Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 401,
+    "name": "Hogfish",
+    "name_tr": "Domuz Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 402,
+    "name": "Trumpetfish",
+    "name_tr": "Trompet Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 108
+  },
+  {
+    "id": 403,
+    "name": "Bluehead Wrasse",
+    "name_tr": "Mavi Kafalı Lapina",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 3
+  },
+  {
+    "id": 404,
+    "name": "Spanish Hogfish",
+    "name_tr": "İspanyol Domuz Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 405,
+    "name": "Queen Parrotfish",
+    "name_tr": "Kraliçe Papağan Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 406,
+    "name": "Blackbar Soldierfish",
+    "name_tr": "Siyah Çubuklu Asker Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 22
+  },
+  {
+    "id": 407,
+    "name": "Sand Tilefish",
+    "name_tr": "Kum Çini Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 408,
+    "name": "Yellowhead Wrasse",
+    "name_tr": "Sarı Kafalı Lapina",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 409,
+    "name": "Glasseye Snapper",
+    "name_tr": "Camgöz Snapper",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 7
+  },
+  {
+    "id": 410,
+    "name": "Yellow Tang",
+    "name_tr": "Sarı Cerrah Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 41
+  },
+  {
+    "id": 411,
+    "name": "Fantail Filefish",
+    "name_tr": "Yelpaze Kuyruklu Dosya Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 45
+  },
+  {
+    "id": 412,
+    "name": "Blue-spotted Grouper",
+    "name_tr": "Mavi Benekli Orfoz",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 413,
+    "name": "Bird Wrasse",
+    "name_tr": "Kuş Lapina",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 32
+  },
+  {
+    "id": 414,
+    "name": "Moorish Idol",
+    "name_tr": "Mağribi Idol",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 76
+  },
+  {
+    "id": 415,
+    "name": "Ornate Butterflyfish",
+    "name_tr": "Süslü Kelebek Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 416,
+    "name": "Blue Parrotfish",
+    "name_tr": "Mavi Papağan Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 114
+  },
+  {
+    "id": 417,
+    "name": "Picasso Triggerfish",
+    "name_tr": "Pikasso Tetik Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 418,
+    "name": "Yellowtail Wrasse",
+    "name_tr": "Sarı Kuyruklu Lapina",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 419,
+    "name": "Pinktail Triggerfish",
+    "name_tr": "Pembe Kuyruklu Tetik Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 32
+  },
+  {
+    "id": 420,
+    "name": "Bermuda Chub",
+    "name_tr": "Bermuda Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 421,
+    "name": "Banded Butterflyfish",
+    "name_tr": "Çizgili Kelebek Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 422,
+    "name": "Peacock Flounder",
+    "name_tr": "Tavuskuşu Pisi Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 132
+  },
+  {
+    "id": 423,
+    "name": "Rock Beauty",
+    "name_tr": "Kaya Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 44
+  },
+  {
+    "id": 424,
+    "name": "Spotted Eagle Ray",
+    "name_tr": "Benekli Kartal Vatoz",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 402
+  },
+  {
+    "id": 425,
+    "name": "Bigfin Reef Squid",
+    "name_tr": "Büyük Kayalık Kalamarı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 26
+  },
+  {
+    "id": 426,
+    "name": "Midnight Parrotfish",
+    "name_tr": "Geceyarısı Papağan Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 89
+  },
+  {
+    "id": 427,
+    "name": "Palometa",
+    "name_tr": "Palometa",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 428,
+    "name": "Titan Triggerfish",
+    "name_tr": "Titan Tetik Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 29
+  },
+  {
+    "id": 429,
+    "name": "Bluestripe Snapper",
+    "name_tr": "Mavi Çizgili Snapper",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 430,
+    "name": "Phantom Bannerfish",
+    "name_tr": "Fantom Afiş Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 431,
+    "name": "Oceanic Whitetip Shark",
+    "name_tr": "Beyaz Uçlu Okyanus Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 137
+  },
+  {
+    "id": 432,
+    "name": "Sandbar Shark",
+    "name_tr": "Kum Köpekbalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 433,
+    "name": "Spot-tail Shark",
+    "name_tr": "Nokta Kuyruklu Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 137
+  },
+  {
+    "id": 434,
+    "name": "Cookiecutter Shark",
+    "name_tr": "Keskin Dişli Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 33
+  },
+  {
+    "id": 435,
+    "name": "Lemon Shark",
+    "name_tr": "Limon Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 436,
+    "name": "Milk Shark",
+    "name_tr": "Süt Köpekbalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 437,
+    "name": "Red-lipped batfish",
+    "name_tr": "Kırmızı Dudaklı Yarasa Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 331
+  },
+  {
+    "id": 438,
+    "name": "Orange-Banded Pipefish",
+    "name_tr": "Turuncu Çizgili Denizatı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 527
+  },
+  {
+    "id": 439,
+    "name": "Bluespine Unicornfish",
+    "name_tr": "Mavi Omurgalı Unikorn",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 440,
+    "name": "Cylindrical lanternshark",
+    "name_tr": "Silindir Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 407
+  },
+  {
+    "id": 441,
+    "name": "Checkerboard Wrasse",
+    "name_tr": "Kare Desenli Lapina",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 377
+  },
+  {
+    "id": 442,
+    "name": "Tiger Grouper",
+    "name_tr": "Kaplan Hani Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 443,
+    "name": "Fairy Basslet",
+    "name_tr": "Küçük Peri Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 444,
+    "name": "Graysby",
+    "name_tr": "Atlantik Orfozu",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 445,
+    "name": "Longnose Butterfly",
+    "name_tr": "Uzun Burunlu Kelebek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 22
+  },
+  {
+    "id": 446,
+    "name": "Bluefin Trevally",
+    "name_tr": "Mavi Yüzgeçli Kral Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 447,
+    "name": "Minute Leatherjacket",
+    "name_tr": "Deri Kanatlı Mercan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 437
+  },
+  {
+    "id": 448,
+    "name": "White-Spotted Damsel",
+    "name_tr": "Beyaz Benekli Mercan Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 50
+  },
+  {
+    "id": 449,
+    "name": "Pennant Coralfish",
+    "name_tr": "Flamalı Mercan Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 45
+  },
+  {
+    "id": 450,
+    "name": "Mexican Hogfish",
+    "name_tr": "Meksika Domuz Balıııı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 451,
+    "name": "Whitespotted boxfish",
+    "name_tr": "Beyaz Benekli Kutu Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 120
+  },
+  {
+    "id": 452,
+    "name": "Black Triggerfish",
+    "name_tr": "Siyah Tetik Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 48
+  },
+  {
+    "id": 453,
+    "name": "Blue Ring Angelfish",
+    "name_tr": "Mavi Halkalı Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 454,
+    "name": "Devils Hole Pupfish",
+    "name_tr": "Şeytan Çukuru Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2080
+  },
+  {
+    "id": 455,
+    "name": "Redtail Catfish",
+    "name_tr": "Kırmızı Kuyruklu Yayın Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 46
+  },
+  {
+    "id": 456,
+    "name": "Roosterfish",
+    "name_tr": "Horoz Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 51
+  },
+  {
+    "id": 500,
+    "name": "Zebra Moray",
+    "name_tr": "Zebra Müren",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 39
+  },
+  {
+    "id": 501,
+    "name": "Snowflake Moray",
+    "name_tr": "Kar Tanesi Müreni",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 32
+  },
+  {
+    "id": 502,
+    "name": "Green Moray",
+    "name_tr": "Yeşil Müren",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 452
+  },
+  {
+    "id": 503,
+    "name": "Spotted Moray",
+    "name_tr": "Benekli Müren",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 108
+  },
+  {
+    "id": 504,
+    "name": "Yellowmargin Moray",
+    "name_tr": "Sarı Kenarlı Müren",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 505,
+    "name": "Leopard Moray",
+    "name_tr": "Leopar Müreni",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 87
+  },
+  {
+    "id": 506,
+    "name": "Goldentail Moray",
+    "name_tr": "Altın Kuyruklu Müren",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 451
+  },
+  {
+    "id": 507,
+    "name": "Yellow-mouth Moray",
+    "name_tr": "Sarı Ağızlı Müren",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 7
+  },
+  {
+    "id": 508,
+    "name": "Fangtooth Moray",
+    "name_tr": "Sivri Dişli Müren",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 94
+  },
+  {
+    "id": 509,
+    "name": "Paint-Spotted Moray",
+    "name_tr": "İki Renkli Yalancı Müren",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 124
+  },
+  {
+    "id": 510,
+    "name": "Whitemouth Moray",
+    "name_tr": "Beyaz Ağızlı Müren",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 511,
+    "name": "Dragon Moray",
+    "name_tr": "Ejder Müreni",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 471
+  },
+  {
+    "id": 512,
+    "name": "Chain Moray",
+    "name_tr": "Zincirli Müren",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 31
+  },
+  {
+    "id": 513,
+    "name": "Blackcheek Moray",
+    "name_tr": "Siyah Yanaklı Müren",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 514,
+    "name": "Viper Moray",
+    "name_tr": "Engerek Müreni",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 236
+  },
+  {
+    "id": 515,
+    "name": "Yellowhead Moray",
+    "name_tr": "Sarı Başlı Müren",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 516,
+    "name": "White-Eyed Moray",
+    "name_tr": "Beyaz Gözlü Müren",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 517,
+    "name": "Salpa Maggiore",
+    "name_tr": "Şeffaf Salpa Balığı",
+    "stars": 5,
+    "price_min": 28800,
+    "price_max": 46800,
+    "fallback_price": 35240
+  },
+  {
+    "id": 518,
+    "name": "French Grunt",
+    "name_tr": "Fransız İsparoz Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 45
+  },
+  {
+    "id": 519,
+    "name": "Harlequin Bass",
+    "name_tr": "Agresif Palyaço Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 52
+  },
+  {
+    "id": 520,
+    "name": "Schoolmaster Snapper",
+    "name_tr": "Öğretmen Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 30
+  },
+  {
+    "id": 521,
+    "name": "Sand Diver",
+    "name_tr": "Kum Dalgıç Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 127
+  },
+  {
+    "id": 522,
+    "name": "Porkfish",
+    "name_tr": "Domuz Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 523,
+    "name": "Clown Frogfish",
+    "name_tr": "Palyaço Kurbağa Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 325
+  },
+  {
+    "id": 524,
+    "name": "Broomtail Wrasse",
+    "name_tr": "Süpürge Kuyruklu Çırçır Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 525,
+    "name": "Mirror Carp",
+    "name_tr": "Aynalı Sazan",
+    "stars": 3,
+    "price_min": 144,
+    "price_max": 234,
+    "fallback_price": 250
+  },
+  {
+    "id": 526,
+    "name": "Coho Salmon",
+    "name_tr": "Asma Somon",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 53
+  },
+  {
+    "id": 527,
+    "name": "Long-finned Eel",
+    "name_tr": "Uzun Kanatlı Yılan Balığı",
+    "stars": 4,
+    "price_min": 432,
+    "price_max": 702,
+    "fallback_price": 753
+  },
+  {
+    "id": 528,
+    "name": "Albino Alligator Gar",
+    "name_tr": "Albino Timsah Balığıı",
+    "stars": 5,
+    "price_min": 23040,
+    "price_max": 37440,
+    "fallback_price": 28555
+  },
+  {
+    "id": 529,
+    "name": "Japanese Eel",
+    "name_tr": "Japon Yılan Balığı",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 245
+  },
+  {
+    "id": 530,
+    "name": "Hybrid Striped Bass",
+    "name_tr": "Çizgili Melez Levrek",
+    "stars": 4,
+    "price_min": 108,
+    "price_max": 176,
+    "fallback_price": 160
+  },
+  {
+    "id": 531,
+    "name": "White Bass",
+    "name_tr": "Beyaz Levrek",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 532,
+    "name": "Striped Bass",
+    "name_tr": "Çizgili Levrek",
+    "stars": 2,
+    "price_min": 13,
+    "price_max": 22,
+    "fallback_price": 11
+  },
+  {
+    "id": 533,
+    "name": "Long-snouted Lancetfish",
+    "name_tr": "Uzun Burunlu Neşter Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2429
+  },
+  {
+    "id": 600,
+    "name": "Grass Carp",
+    "name_tr": "Çim Sazanı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 46
+  },
+  {
+    "id": 601,
+    "name": "Bighead Carp",
+    "name_tr": "Koca Kafalı Sazan",
+    "stars": 4,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 713
+  },
+  {
+    "id": 602,
+    "name": "Mrigal Carp",
+    "name_tr": "Mrigal Sazanı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 24
+  },
+  {
+    "id": 603,
+    "name": "Black Sharkminnow",
+    "name_tr": "Siyah Labeo",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 88
+  },
+  {
+    "id": 604,
+    "name": "Atlantic Needlefish",
+    "name_tr": "Atlantik İğne Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 605,
+    "name": "Gold Nugget Pleco",
+    "name_tr": "Küçük Altın Vatoz",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 273
+  },
+  {
+    "id": 606,
+    "name": "Senegal Bichir",
+    "name_tr": "Senegal Bişiri",
+    "stars": 4,
+    "price_min": 8640,
+    "price_max": 14040,
+    "fallback_price": 12545
+  },
+  {
+    "id": 607,
+    "name": "Piraíba Catfish",
+    "name_tr": "Piraiba Yayın Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 361
+  },
+  {
+    "id": 608,
+    "name": "Mbu Pufferfish",
+    "name_tr": "Dev Kirpi Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 609,
+    "name": "Black Ghost Knifefish",
+    "name_tr": "Siyah Hayalet Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 136
+  },
+  {
+    "id": 610,
+    "name": "Zebra Pleco",
+    "name_tr": "Zebra Vatoz",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 46
+  },
+  {
+    "id": 611,
+    "name": "Corydoras Julii",
+    "name_tr": "Çöpçü Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 612,
+    "name": "Wrestling Halfbeak",
+    "name_tr": "Güreşçi Çomak Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 13
+  },
+  {
+    "id": 613,
+    "name": "Amur Pike",
+    "name_tr": "Amur Turna Balığı",
+    "stars": 4,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 1040
+  },
+  {
+    "id": 614,
+    "name": "Ayu",
+    "name_tr": "Ayu Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 38
+  },
+  {
+    "id": 615,
+    "name": "Clown Loach",
+    "name_tr": "Palyaço Çopra Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 616,
+    "name": "Largetooth Sawfish",
+    "name_tr": "Kalın Dişli Testere Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 1002
+  },
+  {
+    "id": 617,
+    "name": "Black Molly",
+    "name_tr": "Siyah Moli",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 618,
+    "name": "White Crappie",
+    "name_tr": "Beyaz Levrek",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 619,
+    "name": "Clown Killi",
+    "name_tr": "Palyaço Killi",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 33
+  },
+  {
+    "id": 620,
+    "name": "Frontosa Cichlid",
+    "name_tr": "Frontosa Ciklet Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 151
+  },
+  {
+    "id": 621,
+    "name": "Tire Track Eel",
+    "name_tr": "Lastik İzli Yılan Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 160
+  },
+  {
+    "id": 700,
+    "name": "Cyclops Shark",
+    "name_tr": "Tepegöz Köpek Balığı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 4486
+  },
+  {
+    "id": 701,
+    "name": "Pelican Eel",
+    "name_tr": "Pelikan Yılan Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 844
+  },
+  {
+    "id": 702,
+    "name": "Meadia Roseni",
+    "name_tr": "Pembe Yılan Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1192
+  },
+  {
+    "id": 703,
+    "name": "Blobfish",
+    "name_tr": "Damla Balığı",
+    "stars": 5,
+    "price_min": 5760,
+    "price_max": 9360,
+    "fallback_price": 7554
+  },
+  {
+    "id": 704,
+    "name": "Angler Monkfish",
+    "name_tr": "Oltacı Maymun Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 278
+  },
+  {
+    "id": 705,
+    "name": "Stareater",
+    "name_tr": "Yıldız Yiyen Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 465
+  },
+  {
+    "id": 706,
+    "name": "Sarcastic Fringehead",
+    "name_tr": "Alaycı Püsküllükafa",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 86
+  },
+  {
+    "id": 707,
+    "name": "White-spotted Puffer",
+    "name_tr": "Beyaz Benekli Kirpi Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 22
+  },
+  {
+    "id": 708,
+    "name": "Gold-spotted Rabbitfish",
+    "name_tr": "Altın Benekli Tavşan Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 44
+  },
+  {
+    "id": 709,
+    "name": "Tomato Clownfish",
+    "name_tr": "Domates Palyaço Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 34
+  },
+  {
+    "id": 710,
+    "name": "Blue-Green Chromis",
+    "name_tr": "Mavi-Yeşil Krom Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 17
+  },
+  {
+    "id": 711,
+    "name": "Potter's Angelfish",
+    "name_tr": "Potter Melek Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 155
+  },
+  {
+    "id": 712,
+    "name": "Fiddler Ray",
+    "name_tr": "Kemancı Vatoz",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 519
+  },
+  {
+    "id": 713,
+    "name": "Longhorn Cowfish",
+    "name_tr": "Uzun Boynuzlu Sandıkbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 112
+  },
+  {
+    "id": 714,
+    "name": "Cortez Rainbow Wrasse",
+    "name_tr": "Kortez Gökkuşağı Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 9
+  },
+  {
+    "id": 715,
+    "name": "Black Dragonfish",
+    "name_tr": "Kara Ejderha Balığı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 5335
+  },
+  {
+    "id": 716,
+    "name": "Orange-spotted Snakehead",
+    "name_tr": "Portakal-benekli Yılanbaş",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 80
+  },
+  {
+    "id": 717,
+    "name": "Redfin Pickerel",
+    "name_tr": "Kırmızı Yüzgeçli Turna Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 68
+  },
+  {
+    "id": 718,
+    "name": "Grass Pickerel",
+    "name_tr": "Çimen Turna Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 146
+  },
+  {
+    "id": 719,
+    "name": "Golden Pike",
+    "name_tr": "Altın Turna Balığı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 4324
+  },
+  {
+    "id": 720,
+    "name": "Butterfly Cichlid",
+    "name_tr": "Kelebek Ciklet Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 721,
+    "name": "Panther Grouper",
+    "name_tr": "Panter Orfoz",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 104
+  },
+  {
+    "id": 722,
+    "name": "Hound Needlefish",
+    "name_tr": "Tazı İğne Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 132
+  },
+  {
+    "id": 723,
+    "name": "Milkfish",
+    "name_tr": "Sütbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 25
+  },
+  {
+    "id": 724,
+    "name": "Longnose Sawshark",
+    "name_tr": "Uzun Burunlu Testere Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 38
+  },
+  {
+    "id": 725,
+    "name": "Malawi Eye Biter",
+    "name_tr": "Malawi Gözlü Balık",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 726,
+    "name": "Weedy Seadragon",
+    "name_tr": "Otlu Deniz Ejderi",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 402
+  },
+  {
+    "id": 727,
+    "name": "Indian Glass Fish",
+    "name_tr": "Hindistan Cam Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 728,
+    "name": "Australian Ghostshark",
+    "name_tr": "Avustralya Hayalet Köpek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 51
+  },
+  {
+    "id": 729,
+    "name": "Humpback Batfish",
+    "name_tr": "Kambur Yarasa Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 68
+  },
+  {
+    "id": 730,
+    "name": "Dragon Wrasse",
+    "name_tr": "Ejderha Lapina",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 8
+  },
+  {
+    "id": 731,
+    "name": "Red Indianfish",
+    "name_tr": "Kırmızı Hindistan Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 147
+  },
+  {
+    "id": 732,
+    "name": "Deepsea Lizardfish",
+    "name_tr": "Derindeniz Kertenkele Balığı",
+    "stars": 5,
+    "price_min": 14400,
+    "price_max": 23400,
+    "fallback_price": 23225
+  },
+  {
+    "id": 733,
+    "name": "Black Alligator Gar",
+    "name_tr": "Siyah Timsah Balığı",
+    "stars": 5,
+    "price_min": 5760,
+    "price_max": 9360,
+    "fallback_price": 8649
+  },
+  {
+    "id": 734,
+    "name": "Oriental Sweetlips",
+    "name_tr": "Oryantal Tatlıdudak Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 735,
+    "name": "Elegant Firefish",
+    "name_tr": "Zarif Ateşbalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 11
+  },
+  {
+    "id": 736,
+    "name": "Chevron Butterflyfish",
+    "name_tr": "Şeritli Kelebek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 52
+  },
+  {
+    "id": 737,
+    "name": "Lemonpeel Angelfish",
+    "name_tr": "Limon Kabuklu Melek Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 5
+  },
+  {
+    "id": 738,
+    "name": "Ocellated Pufferfish",
+    "name_tr": "Benekli Kirpi Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 739,
+    "name": "Common Ponyfish",
+    "name_tr": "Midilli balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 740,
+    "name": "Neon Tetra",
+    "name_tr": "Neon Tetra Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 741,
+    "name": "Satanoperca",
+    "name_tr": "Ciklet Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 742,
+    "name": "Pearl Danio",
+    "name_tr": "İnci Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 743,
+    "name": "Giant Kokopu",
+    "name_tr": "Dev Kokopu Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 257
+  },
+  {
+    "id": 744,
+    "name": "Amur Sturgeon",
+    "name_tr": "Amur Mersin Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 739
+  },
+  {
+    "id": 745,
+    "name": "Giant Devil Ray",
+    "name_tr": "Dev Şeytan Vatoz",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2033
+  },
+  {
+    "id": 746,
+    "name": "Rusty Parrotfish",
+    "name_tr": "Kınalı Papağan Balığı",
+    "stars": 4,
+    "price_min": 87,
+    "price_max": 141,
+    "fallback_price": 140
+  },
+  {
+    "id": 747,
+    "name": "Emperor Angelfish",
+    "name_tr": "İmparator Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 748,
+    "name": "Ornate Ghost Pipefish",
+    "name_tr": "Süslü Hayalet İğne Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 100
+  },
+  {
+    "id": 749,
+    "name": "Crested Bullhead Shark",
+    "name_tr": "Boğa Başlı Köpek Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 130
+  },
+  {
+    "id": 750,
+    "name": "Pink Frogfish",
+    "name_tr": "Pembe Kurbağa Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 324
+  },
+  {
+    "id": 751,
+    "name": "Pineapplefish",
+    "name_tr": "Ananas Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 156
+  },
+  {
+    "id": 752,
+    "name": "Marine Betta",
+    "name_tr": "Deniz Betası",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 753,
+    "name": "Northern Lampfish",
+    "name_tr": "Kuzey Ampul Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 87
+  },
+  {
+    "id": 754,
+    "name": "Moon Wrasse",
+    "name_tr": "Ay Lapina",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 755,
+    "name": "Longnose Hawkfish",
+    "name_tr": "Uzun Burunlu Şahin Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 26
+  },
+  {
+    "id": 756,
+    "name": "Yellow Boxfish",
+    "name_tr": "Sarı Sandık Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 110
+  },
+  {
+    "id": 757,
+    "name": "Achilles Tang",
+    "name_tr": "Aşil Kuyruklu Balık",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 758,
+    "name": "Yangtze Sturgeon",
+    "name_tr": "Yangtze Mersin Balığı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 5170
+  },
+  {
+    "id": 759,
+    "name": "Persian Carpet Sole",
+    "name_tr": "İran Halı Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 136
+  },
+  {
+    "id": 760,
+    "name": "Emperor Red Snapper",
+    "name_tr": "İmparator Kırlangıç Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 101
+  },
+  {
+    "id": 761,
+    "name": "Basketfish",
+    "name_tr": "Sepet Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 762,
+    "name": "Red-striped Goby",
+    "name_tr": "Kırmızı Çizgili Kayabalığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 763,
+    "name": "Siberian Sturgeon",
+    "name_tr": "Sibirya Mersin Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2697
+  },
+  {
+    "id": 764,
+    "name": "Shortnose Sturgeon",
+    "name_tr": "Kısa Burunlu Mersin Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 218
+  },
+  {
+    "id": 765,
+    "name": "Florida Gar",
+    "name_tr": "Florida Timsah Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 521
+  },
+  {
+    "id": 800,
+    "name": "Yellowfin Tuna",
+    "name_tr": "Sarı Yüzgeçli Orkinos",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 28
+  },
+  {
+    "id": 801,
+    "name": "Bigeye Tuna",
+    "name_tr": "Kocagözlü Orkinos",
+    "stars": 4,
+    "price_min": 432,
+    "price_max": 702,
+    "fallback_price": 594
+  },
+  {
+    "id": 802,
+    "name": "Pacific Bluefin Tuna",
+    "name_tr": "Pasifik Orkinosu",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 447
+  },
+  {
+    "id": 803,
+    "name": "Black Marlin",
+    "name_tr": "Siyah Marlin",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 344
+  },
+  {
+    "id": 804,
+    "name": "Striped Marlin",
+    "name_tr": "Çizgili Marlin",
+    "stars": 4,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 1252
+  },
+  {
+    "id": 805,
+    "name": "White Marlin",
+    "name_tr": "Beyaz Marlin",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 132
+  },
+  {
+    "id": 806,
+    "name": "Sharpfin Barracuda",
+    "name_tr": "Keskin Yüzgeçli Baracuda",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 16
+  },
+  {
+    "id": 807,
+    "name": "Pelican Barracuda",
+    "name_tr": "Pelikan Baracuda",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 37
+  },
+  {
+    "id": 808,
+    "name": "Yellowtail Barracuda",
+    "name_tr": "Sarı Kuyruklu Baracuda",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 50
+  },
+  {
+    "id": 809,
+    "name": "Bigeye Barracuda",
+    "name_tr": "Kocagözlü Baracuda",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 42
+  },
+  {
+    "id": 810,
+    "name": "Spotted Gar",
+    "name_tr": "Benekli Timsah Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 491
+  },
+  {
+    "id": 811,
+    "name": "Betta Brownorum",
+    "name_tr": "Kahverengi Beta",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 4
+  },
+  {
+    "id": 812,
+    "name": "Death Valley Pupfish",
+    "name_tr": "Ölüm Vadisi Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1613
+  },
+  {
+    "id": 813,
+    "name": "Spotted Pike-characin",
+    "name_tr": "Benekli Turna-Karakin",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 39
+  },
+  {
+    "id": 814,
+    "name": "Spikefin Goby",
+    "name_tr": "Diken Yüzgeçli Kayabalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 815,
+    "name": "Pacific Barracuda",
+    "name_tr": "Pasifik Baracuda",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 70
+  },
+  {
+    "id": 816,
+    "name": "Guachanche Barracuda",
+    "name_tr": "Guachanche Baracuda",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 462
+  },
+  {
+    "id": 817,
+    "name": "Heller's Barracuda",
+    "name_tr": "Heller Baracuda",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 33
+  },
+  {
+    "id": 818,
+    "name": "Pickhandle Barracuda",
+    "name_tr": "Kazma Sapı Baracuda",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 288
+  },
+  {
+    "id": 819,
+    "name": "Australian Barracuda",
+    "name_tr": "Avustralya Baracuda",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 168
+  },
+  {
+    "id": 1000,
+    "name": "Greenland Shark",
+    "name_tr": "Grönland Köpek Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 796
+  },
+  {
+    "id": 1001,
+    "name": "Smalltooth Sawfish",
+    "name_tr": "Küçük Dişli Testere Balığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 955
+  },
+  {
+    "id": 1002,
+    "name": "Common Sawfish",
+    "name_tr": "Standart Testere Balıkları",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 783
+  },
+  {
+    "id": 1003,
+    "name": "Spotted Sicklefish",
+    "name_tr": "Benekli Orakbalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 14
+  },
+  {
+    "id": 1004,
+    "name": "Blind Cave Eel",
+    "name_tr": "Kör Mağara Yılan Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 264
+  },
+  {
+    "id": 1005,
+    "name": "Golden Trevally",
+    "name_tr": "Altın Gövdeli Kral Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 83
+  },
+  {
+    "id": 1006,
+    "name": "Bonnethead Shark",
+    "name_tr": "Kaputbaşlı Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 149
+  },
+  {
+    "id": 1007,
+    "name": "Winghead Shark",
+    "name_tr": "Kanatbaşlı Köpekbalığı",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 833
+  },
+  {
+    "id": 1008,
+    "name": "Blue-bellied Night Wanderer",
+    "name_tr": "Mavi-karınlı Gece Gezgini",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2455
+  },
+  {
+    "id": 1009,
+    "name": "American Barrelfish",
+    "name_tr": "Amerikan Fıçıbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 116
+  },
+  {
+    "id": 1010,
+    "name": "Marcusenius Furcidens",
+    "name_tr": "Marcusenius Furcidens",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 259
+  },
+  {
+    "id": 1011,
+    "name": "Red Phantom Tetra",
+    "name_tr": "Kırmızı Fantom Tetra",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 54
+  },
+  {
+    "id": 1012,
+    "name": "Black Diamond Cichlid",
+    "name_tr": "Kara Elmas Ciklet",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 381
+  },
+  {
+    "id": 1013,
+    "name": "Piraya",
+    "name_tr": "Piraya",
+    "stars": 4,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 1004
+  },
+  {
+    "id": 1014,
+    "name": "Austrolebias Adloffi",
+    "name_tr": "Austrolebias Adloffi",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 1100,
+    "name": "Candy Basslet",
+    "name_tr": "Şeker Basslet",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 443
+  },
+  {
+    "id": 1101,
+    "name": "Orangespotted Soapfish",
+    "name_tr": "Benekli Sabun Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 513
+  },
+  {
+    "id": 1102,
+    "name": "Garish Hind",
+    "name_tr": "Parlak Hani Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 503
+  },
+  {
+    "id": 1103,
+    "name": "Masked Angelfish",
+    "name_tr": "Maskeli Melek Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 472
+  },
+  {
+    "id": 1104,
+    "name": "Peppermint Angelfish",
+    "name_tr": "Nane Şekeri Melek Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 533
+  },
+  {
+    "id": 1105,
+    "name": "Albacore Tuna",
+    "name_tr": "Akorkinos",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 146
+  },
+  {
+    "id": 1106,
+    "name": "Southern Bluefin Tuna",
+    "name_tr": "Mavi Yüzgeçli Güney Orkinosu",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 426
+  },
+  {
+    "id": 1107,
+    "name": "Blackfin Tuna",
+    "name_tr": "Siyah Yüzgeçli Orkinos",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 47
+  },
+  {
+    "id": 1108,
+    "name": "Longtail Tuna",
+    "name_tr": "Uzun Kuyruklu Orkinos",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 1109,
+    "name": "Bullet Tuna",
+    "name_tr": "Tombil Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 1110,
+    "name": "Aphyonidae",
+    "name_tr": "Afyonida",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 476
+  },
+  {
+    "id": 1111,
+    "name": "Grideye Fish",
+    "name_tr": "Izgaragöz Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 219
+  },
+  {
+    "id": 1112,
+    "name": "Lavender Mbuna",
+    "name_tr": "Paslı Ciklet",
+    "stars": 5,
+    "price_min": 432,
+    "price_max": 702,
+    "fallback_price": 495
+  },
+  {
+    "id": 1113,
+    "name": "Inlecypris Jayarami",
+    "name_tr": "İnlesipris Jayarami",
+    "stars": 5,
+    "price_min": 576,
+    "price_max": 936,
+    "fallback_price": 798
+  },
+  {
+    "id": 1114,
+    "name": "Isichthys Henryi",
+    "name_tr": "İsiçitis Henryi",
+    "stars": 4,
+    "price_min": 130,
+    "price_max": 211,
+    "fallback_price": 199
+  },
+  {
+    "id": 1115,
+    "name": "Whitebar Eelpout",
+    "name_tr": "Beyaz çubuklu Yılan Balığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 172
+  },
+  {
+    "id": 1116,
+    "name": "Blackfin Dartfish",
+    "name_tr": "Siyah yüzgeçli Ok balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 1117,
+    "name": "Gloved Snailfish",
+    "name_tr": "Parlak Salyangoz Balığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 254
+  },
+  {
+    "id": 1118,
+    "name": "Pangio Mariarum",
+    "name_tr": "Pangio Mariarum",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 47
+  },
+  {
+    "id": 1119,
+    "name": "Razorback Sucker",
+    "name_tr": "Çatal Kuyruklu Vantuzlu Balina",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 375
+  },
+  {
+    "id": 1120,
+    "name": "Chilhuil Sea Catfish",
+    "name_tr": "Chilhuil Deniz Kedi balığı",
+    "stars": 4,
+    "price_min": 1080,
+    "price_max": 1755,
+    "fallback_price": 1967
+  },
+  {
+    "id": 1121,
+    "name": "Common Nase",
+    "name_tr": "Karaburun Balığı",
+    "stars": 1,
+    "price_min": 4,
+    "price_max": 6,
+    "fallback_price": 6
+  },
+  {
+    "id": 1122,
+    "name": "Common Roach",
+    "name_tr": "Kızılgöz",
+    "stars": 1,
+    "price_min": 5,
+    "price_max": 8,
+    "fallback_price": 8
+  },
+  {
+    "id": 1123,
+    "name": "Common Minnow",
+    "name_tr": "Golyan Balığı",
+    "stars": 2,
+    "price_min": 13,
+    "price_max": 22,
+    "fallback_price": 13
+  },
+  {
+    "id": 1124,
+    "name": "Atlantic Mackerel",
+    "name_tr": "Atlantik Uskumrusu",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 89
+  },
+  {
+    "id": 1125,
+    "name": "European Anchovy",
+    "name_tr": "Hamsi",
+    "stars": 1,
+    "price_min": 10,
+    "price_max": 16,
+    "fallback_price": 7
+  },
+  {
+    "id": 1126,
+    "name": "European Sprat",
+    "name_tr": "Çaça",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 15
+  },
+  {
+    "id": 1127,
+    "name": "Eurasian Ruffe",
+    "name_tr": "Trakya Levreği",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 1128,
+    "name": "Peled",
+    "name_tr": "Peled",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 1129,
+    "name": "Freshwater Angelfish",
+    "name_tr": "Tatlı su Melek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 31
+  },
+  {
+    "id": 1130,
+    "name": "Three-spined Stickleback",
+    "name_tr": "Üç Dikenli Balık",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 54
+  },
+  {
+    "id": 1131,
+    "name": "Ruby Seadragon",
+    "name_tr": "Yakut Deniz Ejderi",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1156
+  },
+  {
+    "id": 1132,
+    "name": "Barramundi",
+    "name_tr": "Barramundi",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 289
+  },
+  {
+    "id": 1133,
+    "name": "Parachaenichthys charcoti",
+    "name_tr": "Parachaenichthys charcoti",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 850
+  },
+  {
+    "id": 1134,
+    "name": "Spinner Shark",
+    "name_tr": "Sivriburun Camgöz",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 101
+  },
+  {
+    "id": 1135,
+    "name": "Blacktip Reef Shark",
+    "name_tr": "Siyah Yüzgeçli Resif Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 33
+  },
+  {
+    "id": 1136,
+    "name": "Kitefin Shark",
+    "name_tr": "Küt Burunlu Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 35
+  },
+  {
+    "id": 1137,
+    "name": "Indonesian Speckled Carpetshark",
+    "name_tr": "Endonezya Benekli Köpekbalığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 44
+  },
+  {
+    "id": 1138,
+    "name": "Sawback Angelshark",
+    "name_tr": "Testere Sırtlı Melek Köpekbalığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 399
+  },
+  {
+    "id": 1139,
+    "name": "Greater Blue-ringed Octopus",
+    "name_tr": "Büyük Mavi Halkalı Ahtapot",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 1140,
+    "name": "Leafscale Gulper Shark",
+    "name_tr": "Yaprak Pullu Gulper Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 125
+  },
+  {
+    "id": 1141,
+    "name": "Dusky Shark",
+    "name_tr": "Gölgeli Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 90
+  },
+  {
+    "id": 1142,
+    "name": "Banggai Cardinalfish",
+    "name_tr": "Banggai Kardinal Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 97
+  },
+  {
+    "id": 1143,
+    "name": "Blue Dot Jawfish",
+    "name_tr": "Mavi Benekli Çene Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 31
+  },
+  {
+    "id": 1144,
+    "name": "Chinstrap Jawfish",
+    "name_tr": "Kayışlı Çene Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 11
+  },
+  {
+    "id": 1145,
+    "name": "Gulf Signal Blenny",
+    "name_tr": "Körfez Güzeli Horozbina",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 41
+  },
+  {
+    "id": 1146,
+    "name": "Red Irish lord",
+    "name_tr": "Kırmızı İrlanda Lordu",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 1147,
+    "name": "Broad-barred Goby",
+    "name_tr": "Geniş Çizgili Kayabalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 18
+  },
+  {
+    "id": 1148,
+    "name": "Twin-spot Goby",
+    "name_tr": "Benekli Kayabalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 149
+  },
+  {
+    "id": 1149,
+    "name": "Allis shad",
+    "name_tr": "Tirsi Balığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 19
+  },
+  {
+    "id": 1150,
+    "name": "Asp",
+    "name_tr": "Asp",
+    "stars": 3,
+    "price_min": 36,
+    "price_max": 59,
+    "fallback_price": 28
+  },
+  {
+    "id": 1151,
+    "name": "Sunbleak",
+    "name_tr": "Tatlısu Sardalyası",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 12
+  },
+  {
+    "id": 1152,
+    "name": "Vimba Bream",
+    "name_tr": "Vimba Sarıgöz",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 22
+  },
+  {
+    "id": 1153,
+    "name": "Stone Loach",
+    "name_tr": "Taş Çoprabalığı",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 17
+  },
+  {
+    "id": 1154,
+    "name": "Carcharocles chubutensis",
+    "name_tr": "Carcharocles chubutensis",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 393
+  },
+  {
+    "id": 1155,
+    "name": "Cretoxyrhina",
+    "name_tr": "Cretoxyrhina",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 409
+  },
+  {
+    "id": 1156,
+    "name": "Deltoptychius",
+    "name_tr": "Deltoptychius",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 135
+  },
+  {
+    "id": 1157,
+    "name": "Ischnacanthus",
+    "name_tr": "Ischnacanthus",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 152
+  },
+  {
+    "id": 1158,
+    "name": "Ctenurella",
+    "name_tr": "Ctenurella",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 34
+  },
+  {
+    "id": 1159,
+    "name": "Astraspis",
+    "name_tr": "Astraspis",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 36
+  },
+  {
+    "id": 1160,
+    "name": "Boreaspis",
+    "name_tr": "Boreaspis",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 17
+  },
+  {
+    "id": 1161,
+    "name": "Dartmuthia",
+    "name_tr": "Dartmuthia",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 24
+  },
+  {
+    "id": 1162,
+    "name": "Doryaspis arctica",
+    "name_tr": "Doryaspis arctica",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 38
+  },
+  {
+    "id": 1163,
+    "name": "Doryaspis nathorsti",
+    "name_tr": "Doryaspis nathorsti",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 25
+  },
+  {
+    "id": 1164,
+    "name": "Parrot Cichlid",
+    "name_tr": "Papağan Siklidi",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 95
+  },
+  {
+    "id": 1165,
+    "name": "Jack Dempsey",
+    "name_tr": "Jack Dempsey",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 71
+  },
+  {
+    "id": 1166,
+    "name": "Guapote",
+    "name_tr": "Guapote",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 536
+  },
+  {
+    "id": 1167,
+    "name": "Jaguar Guapote",
+    "name_tr": "Jaguar Guapote",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 125
+  },
+  {
+    "id": 1168,
+    "name": "Redhead Cichlid",
+    "name_tr": "Kızıl Başlı Siklit",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 27
+  },
+  {
+    "id": 1169,
+    "name": "Golden Cave Catfish",
+    "name_tr": "Altın Mağara Yayın Balığı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 4577
+  },
+  {
+    "id": 1170,
+    "name": "Pictus Catfish",
+    "name_tr": "Pictus Yayın Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 43
+  },
+  {
+    "id": 1171,
+    "name": "Giant Salmon Carp",
+    "name_tr": "Dev Somon Sazanı",
+    "stars": 5,
+    "price_min": 2880,
+    "price_max": 4680,
+    "fallback_price": 4415
+  },
+  {
+    "id": 1172,
+    "name": "Bridled Leatherjacket",
+    "name_tr": "Dizginli Deri Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 101
+  },
+  {
+    "id": 1173,
+    "name": "Risso's Smooth-head",
+    "name_tr": "Risso'nun Pürüzsüz Başlısı",
+    "stars": 4,
+    "price_min": 1080,
+    "price_max": 1755,
+    "fallback_price": 1080
+  },
+  {
+    "id": 1174,
+    "name": "Boulengerella Cuvieri",
+    "name_tr": "Boulengerella Cuvieri",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 18,
+    "fallback_price": 11
+  },
+  {
+    "id": 1175,
+    "name": "Narrowhead Catshark",
+    "name_tr": "Dar Başlı Kedi Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 83
+  },
+  {
+    "id": 1176,
+    "name": "Painted electric ray",
+    "name_tr": "Boyalı Elektrik Vatozu",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 41
+  },
+  {
+    "id": 1177,
+    "name": "Evermannella Balbo",
+    "name_tr": "Evermannella Balbo",
+    "stars": 3,
+    "price_min": 72,
+    "price_max": 117,
+    "fallback_price": 102
+  },
+  {
+    "id": 1178,
+    "name": "Unicorn Crestfish",
+    "name_tr": "Tek Boynuzlu Tarak Balığı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1785
+  },
+  {
+    "id": 1179,
+    "name": "Azul Peacock Bass",
+    "name_tr": "Azul Tavus Levreği",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 38
+  },
+  {
+    "id": 1180,
+    "name": "Red Wolf Fish",
+    "name_tr": "Kırmızı Kurt Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 137
+  },
+  {
+    "id": 1181,
+    "name": "Spotted Tiger Shovelnose Catfish",
+    "name_tr": "Benekli Kaplan Kürek Burunlu Yayın Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 99
+  },
+  {
+    "id": 1182,
+    "name": "Tadpole Snailfish",
+    "name_tr": "Iribaş Salyangoz Balığı",
+    "stars": 5,
+    "price_min": 7200,
+    "price_max": 11700,
+    "fallback_price": 8559
+  },
+  {
+    "id": 1183,
+    "name": "Midwater Eelpout",
+    "name_tr": "Orta Sular Yılan Balığı",
+    "stars": 4,
+    "price_min": 216,
+    "price_max": 351,
+    "fallback_price": 345
+  },
+  {
+    "id": 1184,
+    "name": "Mariana Snailfish",
+    "name_tr": "Mariana Salyangoz Balığı",
+    "stars": 5,
+    "price_min": 720,
+    "price_max": 1170,
+    "fallback_price": 870
+  },
+  {
+    "id": 1185,
+    "name": "Dwarf Moray",
+    "name_tr": "Cüce Murana",
+    "stars": 4,
+    "price_min": 864,
+    "price_max": 1404,
+    "fallback_price": 1088
+  },
+  {
+    "id": 1186,
+    "name": "Smoothtail Mobula",
+    "name_tr": "Pürüzsüz Kuyruklu Mobula",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2188
+  },
+  {
+    "id": 1187,
+    "name": "Taylor's Inflator Filefish",
+    "name_tr": "Taylor'ın Şişirici Tek Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 23
+  },
+  {
+    "id": 1188,
+    "name": "Shortdorsal Cutthroat Eel",
+    "name_tr": "Kısa Sırtlı Boğazkesen Yılan Balığı",
+    "stars": 5,
+    "price_min": 7200,
+    "price_max": 11700,
+    "fallback_price": 10608
+  },
+  {
+    "id": 1189,
+    "name": "Freshwater Moray",
+    "name_tr": "Tatlı Su Murenası",
+    "stars": 4,
+    "price_min": 173,
+    "price_max": 281,
+    "fallback_price": 305
+  },
+  {
+    "id": 1190,
+    "name": "Grammonus Yunokawai",
+    "name_tr": "Grammonus Yunokawai",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1464
+  },
+  {
+    "id": 1191,
+    "name": "Green Birdmouth Wrasse",
+    "name_tr": "Yeşil Kuş Ağızlı Gelincik Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 132
+  },
+  {
+    "id": 1192,
+    "name": "Red Rainbowfish",
+    "name_tr": "Kırmızı Gökkuşağı Balığı",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 219
+  },
+  {
+    "id": 1193,
+    "name": "Angler Snake Eel",
+    "name_tr": "Oltacı Yılan Balığı",
+    "stars": 4,
+    "price_min": 2160,
+    "price_max": 3510,
+    "fallback_price": 1868
+  },
+  {
+    "id": 1194,
+    "name": "Birdbeak Dogfish",
+    "name_tr": "Kuş Gagalı Köpekbalığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 152
+  },
+  {
+    "id": 1195,
+    "name": "Barnards Lanternfish",
+    "name_tr": "Barnard'ın Fener Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 49
+  },
+  {
+    "id": 1196,
+    "name": "Arrowhead Soapfish",
+    "name_tr": "Okbaşlı Sabun Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 42
+  },
+  {
+    "id": 1197,
+    "name": "Fluorescing Goatfish",
+    "name_tr": "Parlayan Barbunya",
+    "stars": 5,
+    "price_min": 288,
+    "price_max": 468,
+    "fallback_price": 284
+  },
+  {
+    "id": 1198,
+    "name": "Golden Gar",
+    "name_tr": "Altın Gar",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 1491
+  },
+  {
+    "id": 1199,
+    "name": "Bluestripe Pipefish",
+    "name_tr": "Mavi Çizgili Iğne Balığı",
+    "stars": 3,
+    "price_min": 29,
+    "price_max": 47,
+    "fallback_price": 50
+  },
+  {
+    "id": 1200,
+    "name": "Sulawesi Coelacanth",
+    "name_tr": "Sulawesi Selakantı",
+    "stars": 5,
+    "price_min": 1440,
+    "price_max": 2340,
+    "fallback_price": 2491
+  },
+  {
+    "id": 1201,
+    "name": "African Mottled Eel",
+    "name_tr": "Afrika Benekli Yılan Balığı",
+    "stars": 5,
+    "price_min": 8640,
+    "price_max": 14040,
+    "fallback_price": 15452
+  },
+  {
+    "id": 1202,
+    "name": "Blue Panchax",
+    "name_tr": "Mavi Panchax",
+    "stars": 2,
+    "price_min": 11,
+    "price_max": 17,
+    "fallback_price": 10
+  },
+  {
+    "id": 1203,
+    "name": "Crocodile-tooth Pipefish",
+    "name_tr": "Timsah Dişli Iğne Balığı",
+    "stars": 4,
+    "price_min": 86,
+    "price_max": 140,
+    "fallback_price": 116
+  }
+]

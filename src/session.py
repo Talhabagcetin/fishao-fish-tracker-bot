@@ -234,11 +234,30 @@ class SessionTracker:
         minutes, seconds = divmod(rem, 60)
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
-    def export_session(self) -> tuple[Path, Path]:
+    def compute_value_totals(self, price_service) -> tuple[int, int, int]:
+        """Return (total_current_fb, total_min_fb, total_max_fb) across all caught fish."""
+        total_cur = 0
+        total_min = 0
+        total_max = 0
+        if price_service is None:
+            return 0, 0, 0
+        for event in self.history:
+            if not event.fish_name:
+                continue
+            info = price_service.get_price(event.fish_name)
+            if info is not None:
+                total_cur += info.current
+                total_min += info.price_min
+                total_max += info.price_max
+        return total_cur, total_min, total_max
+
+    def export_session(self, price_service=None) -> tuple[Path, Path]:
         self.sessions_dir.mkdir(parents=True, exist_ok=True)
         stamp = self.started_at.strftime("%Y-%m-%d_%H-%M-%S")
         json_path = self.sessions_dir / f"session_{stamp}.json"
         csv_path = self.sessions_dir / f"session_{stamp}.csv"
+
+        val_cur, val_min, val_max = self.compute_value_totals(price_service)
 
         payload = {
             "started_at": self.started_at.isoformat(timespec="seconds"),
@@ -246,6 +265,9 @@ class SessionTracker:
             "total": self.total,
             "total_exp": self.total_exp,
             "energy_used": self.energy_used,
+            "value_current_fb": val_cur,
+            "value_min_fb": val_min,
+            "value_max_fb": val_max,
             "average_stars": round(self.average_stars, 3),
             "counts": {str(k): v for k, v in self.counts.items()},
             "fish_summary": [

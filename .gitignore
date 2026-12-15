@@ -10,6 +10,7 @@ env/
 config.json
 sessions/
 debug_captures/
+data/prices_cache.json
 
 # IDE
 .vscode/

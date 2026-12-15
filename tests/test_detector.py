@@ -10,6 +10,7 @@ import numpy as np
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.ocr_reader import get_official_star_rating, parse_bait_count, parse_exp, parse_fish_name
+from src.prices import FishPriceService
 from src.session import BaitEnergyTracker, SessionTracker
 
 
@@ -272,6 +273,28 @@ class TestOCRParsers(unittest.TestCase):
         self.assertEqual(parse_exp(["9 cm", "You've gained", "25 exp"]), 25)
         self.assertEqual(parse_exp(["9 cm"]), 0)
         self.assertEqual(parse_exp(["1,250 EXP"]), 1250)
+
+
+class TestFishPriceService(unittest.TestCase):
+    def test_catalog_lookup_en_and_tr_and_totals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = FishPriceService(cache_path=Path(tmp) / "prices_cache.json")
+            p_en = svc.get_price("Piranha")
+            p_tr = svc.get_price("Pirana Balığı")
+            self.assertIsNotNone(p_en)
+            self.assertIsNotNone(p_tr)
+            self.assertEqual(p_en.fish_id, 14)
+            self.assertEqual(p_tr.fish_id, 14)
+            self.assertEqual(p_en.price_min, 86)
+            self.assertEqual(p_en.price_max, 140)
+
+            tracker = SessionTracker(sessions_dir=tmp)
+            tracker.record_catch(4, fish_name="Piranha", exp=100)
+            tracker.record_catch(4, fish_name="Piranha", exp=100)
+            cur, mn, mx = tracker.compute_value_totals(svc)
+            self.assertGreater(cur, 0)
+            self.assertEqual(mn, 172)
+            self.assertEqual(mx, 280)
 
 
 if __name__ == "__main__":

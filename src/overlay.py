@@ -22,6 +22,7 @@ from .detector import (
 )
 from .i18n import tr
 from .ocr_reader import FishOCRReader
+from .prices import FishPriceService
 from .roi_selector import ROISelector
 from .session import SessionTracker
 
@@ -321,6 +322,7 @@ class StarTrackerOverlay:
         self.root = root
         self.config = AppConfig.load()
         self.session = SessionTracker(self.config.sessions_dir)
+        self.price_service = FishPriceService()
         self.detector = StarDetector(self.config.detector)
         self.state_machine = CatchStateMachine(
             settle_seconds=self.config.detector.settle_seconds,
@@ -355,6 +357,9 @@ class StarTrackerOverlay:
             target=self._ocr_worker, name="fish-ocr-worker", daemon=True
         )
         self._ocr_thread.start()
+
+        # Fetch today's live fishao.net market prices asynchronously (0ms startup delay)
+        self.price_service.refresh_async(on_done=lambda _ok: self._ui_dirty.set())
 
         self._schedule_ui_sync()
         self._schedule_clock()
@@ -505,6 +510,37 @@ class StarTrackerOverlay:
             anchor="e",
         )
         self.lbl_bait.pack(side=tk.RIGHT)
+
+        # ── Live Market Value Card (Current / Min / Max FB) ───────────────────
+        value_card = tk.Frame(
+            self.body,
+            bg=BG_CARD,
+            padx=10,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        value_card.pack(fill=tk.X, padx=12, pady=(0, 8))
+
+        self.lbl_value = tk.Label(
+            value_card,
+            text="💰 DEĞER: 0 FB",
+            bg=BG_CARD,
+            fg=GOLD,
+            font=("Segoe UI", 9, "bold"),
+            anchor="w",
+        )
+        self.lbl_value.pack(side=tk.LEFT)
+
+        self.lbl_value_range = tk.Label(
+            value_card,
+            text="Min 0 / Max 0",
+            bg=BG_CARD,
+            fg=TEXT_MUTED,
+            font=("Consolas", 8, "bold"),
+            anchor="e",
+        )
+        self.lbl_value_range.pack(side=tk.RIGHT)
 
         # ── 5★ to 1★ Distribution Card ────────────────────────────────────────
         stars_card = tk.Frame(
@@ -820,6 +856,7 @@ class StarTrackerOverlay:
             exp_cast = self.session.exp_per_cast
             energy_used = self.session.energy_used
             current_bait = self.session.current_bait
+            val_cur, val_min, val_max = self.session.compute_value_totals(self.price_service)
             last = self.session.last_event
             summary = self.session.fish_summary()
 
@@ -844,6 +881,13 @@ class StarTrackerOverlay:
         self.lbl_exp.configure(text=exp_fmt)
         self.lbl_exp_per_cast.configure(text=f"{exp_cast:.1f}")
         self.lbl_energy.configure(text=tr(lang, "energy_label", n=energy_used))
+        val_cur_fmt = f"{val_cur:,}".replace(",", ".")
+        val_min_fmt = f"{val_min:,}".replace(",", ".")
+        val_max_fmt = f"{val_max:,}".replace(",", ".")
+        self.lbl_value.configure(text=tr(lang, "value_label", cur=val_cur_fmt))
+        self.lbl_value_range.configure(
+            text=tr(lang, "value_range", mn=val_min_fmt, mx=val_max_fmt)
+        )
         if self.config.bait_roi is None:
             self.lbl_bait.configure(text=tr(lang, "bait_unset"), fg=TEXT_DIM)
         elif current_bait is None:
@@ -883,8 +927,20 @@ class StarTrackerOverlay:
             self.fish_listbox.insert(tk.END, hint)
         else:
             for fish_name, stars, cnt, f_exp in summary:
-                exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
-                self.fish_listbox.insert(tk.END, f"{fish_name} [{stars}★] x{cnt}{exp_str}")
+                p_info = self.price_service.get_price(fish_name)
+                if p_info is not None and p_info.current > 0:
+                    rng = (
+                        f" ({p_info.price_min}-{p_info.price_max})"
+                        if p_info.price_max > 0
+                        else ""
+                    )
+                    price_str = f" • {p_info.current}FB{rng}"
+                else:
+                    price_str = ""
+                exp_str = f" +{f_exp}xp" if f_exp > 0 else ""
+                self.fish_listbox.insert(
+                    tk.END, f"{fish_name} [{stars}★] x{cnt}{price_str}{exp_str}"
+                )
             self.fish_listbox.yview_moveto(scroll_pos)
 
         if self.config.roi is None:
@@ -1024,7 +1080,7 @@ class StarTrackerOverlay:
     def _export_session(self) -> None:
         lang = self.config.language
         with self._session_lock:
-            json_path, csv_path = self.session.export_session()
+            json_path, csv_path = self.session.export_session(self.price_service)
         messagebox.showinfo(
             tr(lang, "msg_saved_title"),
             tr(lang, "msg_saved_body", json=json_path, csv=csv_path),
