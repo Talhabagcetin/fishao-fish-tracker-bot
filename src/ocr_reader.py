@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Optional
 
 import cv2
@@ -14,6 +15,17 @@ _CAUGHT_SUFFIX_PATTERN = re.compile(
     r"\s*(?:[cg]au(?:gh|gn|gm|ch|g)[ti1l]?|caught|y?akaland[iı1l]?).*$",
     re.IGNORECASE,
 )
+_CAUGHT_KEYWORD_PATTERN = re.compile(
+    r"(?:[cg]au(?:gh|gn|gm|ch|g)[ti1l]?|caught|y?akaland[iı1l]?)",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class CatchOCRResult:
+    fish_name: str
+    exp: int
+    is_catch_popup: bool
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
@@ -126,6 +138,15 @@ class FishOCRReader:
         exp_bgr: Optional[np.ndarray],
     ) -> tuple[str, int]:
         """Read (fish_name, exp) in a single batched recognition call (~20ms)."""
+        res = self.read_catch_verified(name_bgr, exp_bgr)
+        return res.fish_name, res.exp
+
+    def read_catch_verified(
+        self,
+        name_bgr: Optional[np.ndarray],
+        exp_bgr: Optional[np.ndarray],
+    ) -> CatchOCRResult:
+        """Read fish name & EXP and verify the frame actually came from a FISHAO catch popup."""
         batch: list[np.ndarray] = []
         name_idx: Optional[int] = None
         exp_idx: Optional[int] = None
@@ -138,7 +159,7 @@ class FishOCRReader:
             batch.append(_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15))
 
         if not batch:
-            return "", 0
+            return CatchOCRResult(fish_name="", exp=0, is_catch_popup=False)
 
         self._ensure_engine()
         rec_res, _ = self._engine.text_recognizer(batch)
@@ -151,4 +172,8 @@ class FishOCRReader:
             if exp_idx is not None and exp_idx < len(rec_res):
                 exp_lines.append(str(rec_res[exp_idx][0]))
 
-        return parse_fish_name(name_lines), parse_exp(exp_lines)
+        fish_name = parse_fish_name(name_lines)
+        exp = parse_exp(exp_lines)
+        has_caught_kw = any(_CAUGHT_KEYWORD_PATTERN.search(line) for line in name_lines)
+        is_popup = (exp > 0) or has_caught_kw
+        return CatchOCRResult(fish_name=fish_name, exp=exp, is_catch_popup=is_popup)

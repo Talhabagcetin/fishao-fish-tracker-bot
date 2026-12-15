@@ -112,7 +112,7 @@ class StarDetector:
         return min(len(valid), 5)
 
 
-def is_fishdex_button_visible(bgr_frame: np.ndarray, min_green_ratio: float = 0.35) -> bool:
+def is_fishdex_button_visible(bgr_frame: np.ndarray, min_green_ratio: float = 0.18) -> bool:
     """Confirm the FISHAO catch popup is actually open by checking the green VIEW IN FISHDEX button."""
     if bgr_frame is None or bgr_frame.size == 0:
         return False

@@ -41,13 +41,14 @@ class SessionTracker:
     ) -> CatchEvent:
         if stars not in self.counts:
             raise ValueError(f"Invalid star count: {stars}")
+        canonical_name = self._normalize_fish_name(fish_name) if fish_name else ""
         self.counts[stars] += 1
         event = CatchEvent(
             event_id=self._next_id,
             timestamp=datetime.now().isoformat(timespec="seconds"),
             stars=stars,
             source=source,
-            fish_name=fish_name,
+            fish_name=canonical_name,
             exp=max(0, int(exp)),
         )
         self._next_id += 1

@@ -91,7 +91,7 @@ class AppConfig:
         """Green 'VIEW IN FISHDEX' button region used to confirm the catch popup is actually open."""
         if self.popup_roi is None:
             return None
-        return self.popup_roi.sub_roi(0.42, 0.87, 0.63, 0.94)
+        return self.popup_roi.sub_roi(0.38, 0.84, 0.66, 0.96)
 
     def save(self, path: Path = DEFAULT_CONFIG_PATH) -> None:
         data = asdict(self)

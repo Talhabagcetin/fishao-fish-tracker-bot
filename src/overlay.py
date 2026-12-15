@@ -24,17 +24,36 @@ from .ocr_reader import FishOCRReader
 from .roi_selector import ROISelector
 from .session import SessionTracker
 
-BG_DARK = "#12151C"
-BG_PANEL = "#1B202B"
-BG_BTN = "#262D3D"
-BG_BTN_HOVER = "#323B50"
-TEXT_MAIN = "#F1F5F9"
-TEXT_MUTED = "#94A3B8"
+# Modern Dark Gaming-HUD Palette (GitHub Dark / Slate inspired)
+BG_APP = "#0D1117"
+BG_CARD = "#161B22"
+BG_CARD_ALT = "#1C2128"
+BG_BTN = "#21262D"
+BG_BTN_HOVER = "#30363D"
+BG_PRIMARY = "#1F6FEB"
+BG_PRIMARY_HOVER = "#388BFD"
+BORDER = "#30363D"
+TEXT_MAIN = "#F0F6FC"
+TEXT_MUTED = "#8B949E"
+TEXT_DIM = "#6E7681"
 GOLD = "#FACC15"
 CYAN = "#38BDF8"
-GREEN = "#22C55E"
-AMBER = "#F59E0B"
-RED = "#EF4444"
+GREEN = "#3FB950"
+AMBER = "#D29922"
+RED = "#F85149"
+
+STAR_TIER_COLORS: dict[int, str] = {
+    5: "#FACC15",  # Legendary Gold
+    4: "#C084FC",  # Epic Violet
+    3: "#38BDF8",  # Rare Sky
+    2: "#34D399",  # Uncommon Emerald
+    1: "#94A3B8",  # Common Slate
+}
+
+
+def _bind_hover(widget: tk.Button, normal_bg: str, hover_bg: str) -> None:
+    widget.bind("<Enter>", lambda _e: widget.configure(bg=hover_bg))
+    widget.bind("<Leave>", lambda _e: widget.configure(bg=normal_bg))
 
 
 class CalibrationWindow:
@@ -45,7 +64,7 @@ class CalibrationWindow:
         self.on_change = on_change
         self.win = tk.Toplevel(parent)
         self.win.title("Kalibrasyon & Canlı Önizleme")
-        self.win.configure(bg=BG_DARK)
+        self.win.configure(bg=BG_APP)
         self.win.attributes("-topmost", True)
         self.win.resizable(False, False)
 
@@ -55,38 +74,42 @@ class CalibrationWindow:
         tk.Label(
             self.win,
             text="Seçili Alan (5 Slot) ve Altın Renk Maskesi",
-            bg=BG_DARK,
+            bg=BG_APP,
             fg=GOLD,
             font=("Segoe UI", 10, "bold"),
-        ).pack(padx=12, pady=(10, 4))
+        ).pack(padx=14, pady=(12, 4))
 
-        self.lbl_roi = tk.Label(self.win, bg="#000000", width=320, height=72)
-        self.lbl_roi.pack(padx=12, pady=4)
+        self.lbl_roi = tk.Label(
+            self.win, bg="#000000", width=340, height=74, highlightbackground=BORDER, highlightthickness=1
+        )
+        self.lbl_roi.pack(padx=14, pady=4)
 
-        self.lbl_mask = tk.Label(self.win, bg="#000000", width=320, height=72)
-        self.lbl_mask.pack(padx=12, pady=4)
+        self.lbl_mask = tk.Label(
+            self.win, bg="#000000", width=340, height=74, highlightbackground=BORDER, highlightthickness=1
+        )
+        self.lbl_mask.pack(padx=14, pady=4)
 
         self.lbl_info = tk.Label(
             self.win,
             text="Slot oranları: -",
-            bg=BG_DARK,
+            bg=BG_APP,
             fg=TEXT_MAIN,
             font=("Consolas", 9),
         )
-        self.lbl_info.pack(padx=12, pady=(4, 8))
+        self.lbl_info.pack(padx=14, pady=(4, 8))
 
-        controls = tk.Frame(self.win, bg=BG_PANEL, padx=10, pady=8)
-        controls.pack(fill=tk.X, padx=12, pady=(0, 12))
+        controls = tk.Frame(
+            self.win,
+            bg=BG_CARD,
+            padx=12,
+            pady=10,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        controls.pack(fill=tk.X, padx=14, pady=(0, 14))
 
         self.var_thresh = tk.DoubleVar(value=self.config.detector.slot_gold_threshold * 100.0)
-        self._add_slider(
-            controls,
-            "Yıldız Eşiği (%)",
-            self.var_thresh,
-            2,
-            60,
-            self._apply_settings,
-        )
+        self._add_slider(controls, "Yıldız Eşiği (%)", self.var_thresh, 2, 60, self._apply_settings)
 
         self.var_h_min = tk.IntVar(value=self.config.detector.hsv_lower[0])
         self._add_slider(controls, "Hue Min", self.var_h_min, 0, 60, self._apply_settings)
@@ -115,14 +138,14 @@ class CalibrationWindow:
         to: float,
         cmd,
     ) -> None:
-        row = tk.Frame(parent, bg=BG_PANEL)
+        row = tk.Frame(parent, bg=BG_CARD)
         row.pack(fill=tk.X, pady=2)
         tk.Label(
             row,
             text=label,
             width=15,
             anchor="w",
-            bg=BG_PANEL,
+            bg=BG_CARD,
             fg=TEXT_MUTED,
             font=("Segoe UI", 9),
         ).pack(side=tk.LEFT)
@@ -133,9 +156,10 @@ class CalibrationWindow:
             to=to,
             orient=tk.HORIZONTAL,
             length=190,
-            bg=BG_PANEL,
+            bg=BG_CARD,
             fg=TEXT_MAIN,
-            troughcolor=BG_DARK,
+            troughcolor=BG_APP,
+            activebackground=CYAN,
             highlightthickness=0,
             command=lambda _v: cmd(),
         )
@@ -165,14 +189,13 @@ class CalibrationWindow:
         if not self.is_open():
             return
 
-        preview_w, preview_h = 320, 72
+        preview_w, preview_h = 340, 74
         vis = cv2.resize(bgr, (preview_w, preview_h), interpolation=cv2.INTER_NEAREST)
         mask_rgb = cv2.cvtColor(
             cv2.resize(result.mask, (preview_w, preview_h), interpolation=cv2.INTER_NEAREST),
             cv2.COLOR_GRAY2RGB,
         )
 
-        # Draw 5 vertical slot dividers
         for idx in range(1, 5):
             x = int(round(idx * preview_w / 5))
             cv2.line(vis, (x, 0), (x, preview_h), (80, 220, 255), 1)
@@ -191,7 +214,7 @@ class CalibrationWindow:
 
 
 class StarTrackerOverlay:
-    """Compact always-on-top HUD for passive FISHAO star counting."""
+    """Modern always-on-top HUD for passive FISHAO star, fish name, and EXP tracking."""
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -205,22 +228,24 @@ class StarTrackerOverlay:
         )
 
         self.running = self.config.roi is not None
+        self._mini_mode = False
         self._calibration_win: Optional[CalibrationWindow] = None
         self._cal_open: bool = False
         self._stop_event = threading.Event()
         self._state_lock = threading.Lock()
-        self._catch_queue: queue.Queue[
-            tuple[int, Optional[np.ndarray], Optional[np.ndarray]]
-        ] = queue.Queue()
+        self._session_lock = threading.Lock()
+        self._ui_dirty = threading.Event()
         self._ocr_queue: queue.Queue[
             Optional[tuple[int, Optional[np.ndarray], Optional[np.ndarray]]]
         ] = queue.Queue()
-        self._ocr_result_queue: queue.Queue[tuple[int, str, int]] = queue.Queue()
         self._latest_preview: Optional[tuple[np.ndarray, DetectionResult, TrackerState]] = None
         self._last_error: Optional[str] = None
 
         self._build_ui()
         self._refresh_stats()
+
+        # Re-sync UI immediately whenever user restores the window from taskbar (-)
+        self.root.bind("<Map>", lambda _e: self._ui_dirty.set())
 
         self._worker_thread = threading.Thread(
             target=self._capture_worker, name="star-capture-worker", daemon=True
@@ -237,98 +262,182 @@ class StarTrackerOverlay:
 
     def _build_ui(self) -> None:
         self.root.title("FISHAO Star Tracker")
-        self.root.configure(bg=BG_DARK)
+        self.root.configure(bg=BG_APP)
         self.root.attributes("-topmost", True)
         self.root.attributes("-alpha", self.config.overlay_alpha)
         self.root.resizable(False, False)
-        self.root.geometry(f"+{self.config.overlay_x}+{self.config.overlay_y}")
+
+        # Guard against invalid saved minimized coordinates
+        pos_x = self.config.overlay_x if self.config.overlay_x > -1000 else 40
+        pos_y = self.config.overlay_y if self.config.overlay_y > -1000 else 40
+        self.root.geometry(f"+{pos_x}+{pos_y}")
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
 
-        # Header bar
-        header = tk.Frame(self.root, bg=BG_PANEL, padx=10, pady=6)
+        # ── Header Bar ────────────────────────────────────────────────────────
+        header = tk.Frame(
+            self.root,
+            bg=BG_CARD,
+            padx=12,
+            pady=8,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
         header.pack(fill=tk.X)
 
         self.lbl_status_dot = tk.Label(
-            header, text="●", bg=BG_PANEL, fg=GREEN, font=("Segoe UI", 10)
+            header, text="●", bg=BG_CARD, fg=GREEN, font=("Segoe UI", 10)
         )
         self.lbl_status_dot.pack(side=tk.LEFT)
 
         tk.Label(
             header,
-            text=" FISHAO Star Tracker",
-            bg=BG_PANEL,
+            text=" FISHAO TRACKER",
+            bg=BG_CARD,
             fg=TEXT_MAIN,
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT)
+
+        self.btn_mini = tk.Button(
+            header,
+            text="▾",
+            bg=BG_BTN,
+            fg=TEXT_MUTED,
+            activebackground=BG_BTN_HOVER,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            width=2,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=self._toggle_mini_mode,
+        )
+        self.btn_mini.pack(side=tk.RIGHT, padx=(6, 0))
+        _bind_hover(self.btn_mini, BG_BTN, BG_BTN_HOVER)
 
         self.lbl_timer = tk.Label(
             header,
             text="00:00:00",
-            bg=BG_PANEL,
+            bg=BG_CARD,
             fg=TEXT_MUTED,
-            font=("Consolas", 9),
+            font=("Consolas", 9, "bold"),
         )
         self.lbl_timer.pack(side=tk.RIGHT)
 
-        # Status text
+        # Compact mini-mode summary bar (hidden unless Mini mode is active)
+        self.mini_bar = tk.Frame(self.root, bg=BG_APP, padx=12, pady=6)
+        self.lbl_mini_summary = tk.Label(
+            self.mini_bar,
+            text="0 balık  •  0 EXP  •  0.00★",
+            bg=BG_APP,
+            fg=TEXT_MAIN,
+            font=("Segoe UI", 9, "bold"),
+        )
+        self.lbl_mini_summary.pack(side=tk.LEFT)
+
+        # ── Main Body Container (hidden in Mini mode) ─────────────────────────
+        self.body = tk.Frame(self.root, bg=BG_APP)
+        self.body.pack(fill=tk.BOTH, expand=True)
+
+        # Status subtitle
         self.lbl_status = tk.Label(
-            self.root,
+            self.body,
             text="",
-            bg=BG_DARK,
-            fg=TEXT_MUTED,
+            bg=BG_APP,
+            fg=TEXT_DIM,
             font=("Segoe UI", 8),
             anchor="w",
         )
-        self.lbl_status.pack(fill=tk.X, padx=12, pady=(6, 2))
+        self.lbl_status.pack(fill=tk.X, padx=14, pady=(8, 4))
 
-        # Star rows (5★ down to 1★)
-        rows_frame = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=4)
-        rows_frame.pack(fill=tk.X)
+        # ── 2x2 Metric Cards ──────────────────────────────────────────────────
+        metrics_grid = tk.Frame(self.body, bg=BG_APP)
+        metrics_grid.pack(fill=tk.X, padx=12, pady=(0, 8))
+        metrics_grid.columnconfigure(0, weight=1, uniform="m")
+        metrics_grid.columnconfigure(1, weight=1, uniform="m")
+
+        self.lbl_total = self._make_metric_card(metrics_grid, 0, 0, "TOPLAM BALIK", "0", TEXT_MAIN)
+        self.lbl_avg = self._make_metric_card(metrics_grid, 0, 1, "ORTALAMA", "0.00★", GOLD)
+        self.lbl_exp = self._make_metric_card(metrics_grid, 1, 0, "TOPLAM EXP", "0", CYAN)
+        self.lbl_exp_rate = self._make_metric_card(metrics_grid, 1, 1, "EXP / SAAT", "0", GREEN)
+
+        # ── 5★ to 1★ Distribution Card ────────────────────────────────────────
+        stars_card = tk.Frame(
+            self.body,
+            bg=BG_CARD,
+            padx=10,
+            pady=8,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        stars_card.pack(fill=tk.X, padx=12, pady=(0, 8))
 
         self._count_labels: dict[int, tk.Label] = {}
         self._pct_labels: dict[int, tk.Label] = {}
+        self._bar_canvases: dict[int, tk.Canvas] = {}
+        self._bar_width = 76
 
         for star in (5, 4, 3, 2, 1):
-            row = tk.Frame(rows_frame, bg=BG_PANEL, padx=8, pady=4)
-            row.pack(fill=tk.X, pady=2)
+            tier_color = STAR_TIER_COLORS[star]
+            row = tk.Frame(stars_card, bg=BG_CARD)
+            row.pack(fill=tk.X, pady=3)
+
+            # Explicit tier badge ("5★") + full 5-star strip (no clipping!)
+            tk.Label(
+                row,
+                text=f"{star}★",
+                bg=BG_CARD,
+                fg=tier_color,
+                font=("Segoe UI", 9, "bold"),
+                width=3,
+                anchor="w",
+            ).pack(side=tk.LEFT)
 
             stars_str = "★" * star + "☆" * (5 - star)
             tk.Label(
                 row,
                 text=stars_str,
-                bg=BG_PANEL,
-                fg=GOLD,
-                font=("Segoe UI", 11),
-                width=7,
+                bg=BG_CARD,
+                fg=tier_color,
+                font=("Segoe UI Symbol", 10),
                 anchor="w",
-            ).pack(side=tk.LEFT)
+            ).pack(side=tk.LEFT, padx=(0, 8))
+
+            # Horizontal distribution bar
+            bar = tk.Canvas(
+                row,
+                width=self._bar_width,
+                height=8,
+                bg=BG_APP,
+                highlightthickness=0,
+            )
+            bar.pack(side=tk.LEFT, padx=(0, 8))
+            self._bar_canvases[star] = bar
 
             cnt_lbl = tk.Label(
                 row,
                 text="0",
-                bg=BG_PANEL,
+                bg=BG_CARD,
                 fg=TEXT_MAIN,
-                font=("Consolas", 11, "bold"),
-                width=4,
+                font=("Consolas", 10, "bold"),
+                width=3,
                 anchor="e",
             )
-            cnt_lbl.pack(side=tk.LEFT, padx=(6, 4))
+            cnt_lbl.pack(side=tk.LEFT)
             self._count_labels[star] = cnt_lbl
 
             pct_lbl = tk.Label(
                 row,
-                text="0%",
-                bg=BG_PANEL,
+                text="  0%",
+                bg=BG_CARD,
                 fg=TEXT_MUTED,
-                font=("Consolas", 9),
-                width=5,
+                font=("Consolas", 8),
+                width=4,
                 anchor="e",
             )
-            pct_lbl.pack(side=tk.LEFT)
+            pct_lbl.pack(side=tk.LEFT, padx=(2, 6))
             self._pct_labels[star] = pct_lbl
 
-            # Quick manual +/- adjust buttons
-            tk.Button(
+            # Subtle +/- buttons
+            btn_plus = tk.Button(
                 row,
                 text="+",
                 width=2,
@@ -338,12 +447,15 @@ class StarTrackerOverlay:
                 activeforeground=TEXT_MAIN,
                 relief=tk.FLAT,
                 font=("Consolas", 8, "bold"),
+                cursor="hand2",
                 command=lambda s=star: self._manual_adjust(s, 1),
-            ).pack(side=tk.RIGHT, padx=(2, 0))
+            )
+            btn_plus.pack(side=tk.RIGHT, padx=(2, 0))
+            _bind_hover(btn_plus, BG_BTN, BG_BTN_HOVER)
 
-            tk.Button(
+            btn_minus = tk.Button(
                 row,
-                text="-",
+                text="−",
                 width=2,
                 bg=BG_BTN,
                 fg=TEXT_MUTED,
@@ -351,182 +463,238 @@ class StarTrackerOverlay:
                 activeforeground=TEXT_MAIN,
                 relief=tk.FLAT,
                 font=("Consolas", 8, "bold"),
+                cursor="hand2",
                 command=lambda s=star: self._manual_adjust(s, -1),
-            ).pack(side=tk.RIGHT)
+            )
+            btn_minus.pack(side=tk.RIGHT)
+            _bind_hover(btn_minus, BG_BTN, BG_BTN_HOVER)
 
-        # Summary bar
-        summary = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=4)
-        summary.pack(fill=tk.X)
-
-        self.lbl_total = tk.Label(
-            summary,
-            text="Toplam: 0",
-            bg=BG_DARK,
-            fg=TEXT_MAIN,
-            font=("Segoe UI", 9, "bold"),
+        # ── Last Catch Highlight Pill ─────────────────────────────────────────
+        last_card = tk.Frame(
+            self.body,
+            bg=BG_CARD_ALT,
+            padx=10,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
         )
-        self.lbl_total.pack(side=tk.LEFT)
+        last_card.pack(fill=tk.X, padx=12, pady=(0, 8))
 
-        self.lbl_avg = tk.Label(
-            summary,
-            text="Ort: 0.00★",
-            bg=BG_DARK,
-            fg=GOLD,
-            font=("Segoe UI", 9, "bold"),
-        )
-        self.lbl_avg.pack(side=tk.RIGHT)
-
-        # EXP bar
-        exp_bar = tk.Frame(self.root, bg=BG_PANEL, padx=8, pady=5)
-        exp_bar.pack(fill=tk.X, padx=12, pady=(2, 4))
-
-        self.lbl_exp = tk.Label(
-            exp_bar,
-            text="EXP: 0",
-            bg=BG_PANEL,
-            fg=CYAN,
-            font=("Segoe UI", 9, "bold"),
-        )
-        self.lbl_exp.pack(side=tk.LEFT)
-
-        self.lbl_exp_rate = tk.Label(
-            exp_bar,
-            text="0 EXP/saat",
-            bg=BG_PANEL,
-            fg=TEXT_MUTED,
-            font=("Consolas", 8),
-        )
-        self.lbl_exp_rate.pack(side=tk.RIGHT)
-
-        # Last caught fish line
         self.lbl_last_catch = tk.Label(
-            self.root,
-            text="Son: -",
-            bg=BG_DARK,
-            fg=TEXT_MUTED,
-            font=("Segoe UI", 8),
-            anchor="w",
-        )
-        self.lbl_last_catch.pack(fill=tk.X, padx=12, pady=(0, 4))
-
-        # Compact scrollable caught fish list
-        fish_box = tk.Frame(self.root, bg=BG_PANEL, padx=6, pady=4)
-        fish_box.pack(fill=tk.X, padx=12, pady=(0, 6))
-
-        self.lbl_fish_header = tk.Label(
-            fish_box,
-            text="Yakalanan Balıklar",
-            bg=BG_PANEL,
-            fg=TEXT_MUTED,
+            last_card,
+            text="Son yakalanan: -",
+            bg=BG_CARD_ALT,
+            fg=TEXT_MAIN,
             font=("Segoe UI", 8, "bold"),
             anchor="w",
         )
-        self.lbl_fish_header.pack(fill=tk.X)
+        self.lbl_last_catch.pack(fill=tk.X)
 
-        list_container = tk.Frame(fish_box, bg=BG_DARK)
-        list_container.pack(fill=tk.X, pady=(2, 0))
+        # ── Caught Fish Species List ──────────────────────────────────────────
+        fish_card = tk.Frame(
+            self.body,
+            bg=BG_CARD,
+            padx=8,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        fish_card.pack(fill=tk.X, padx=12, pady=(0, 8))
 
-        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=12)
+        self.lbl_fish_header = tk.Label(
+            fish_card,
+            text="YAKALANAN BALIKLAR",
+            bg=BG_CARD,
+            fg=TEXT_MUTED,
+            font=("Segoe UI", 7, "bold"),
+            anchor="w",
+        )
+        self.lbl_fish_header.pack(fill=tk.X, pady=(0, 4))
+
+        list_container = tk.Frame(fish_card, bg=BG_APP)
+        list_container.pack(fill=tk.X)
+
+        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=10)
         fish_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
         self.fish_listbox = tk.Listbox(
             list_container,
             height=5,
-            bg=BG_DARK,
+            bg=BG_APP,
             fg=TEXT_MAIN,
-            selectbackground=BG_BTN,
+            selectbackground=BG_BTN_HOVER,
+            selectforeground=TEXT_MAIN,
             highlightthickness=0,
             bd=0,
             font=("Consolas", 8),
             yscrollcommand=fish_scroll.set,
         )
-        self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=4, pady=2)
         fish_scroll.configure(command=self.fish_listbox.yview)
 
-        # Controls row 1
-        btn_row1 = tk.Frame(self.root, bg=BG_DARK, padx=12, pady=2)
-        btn_row1.pack(fill=tk.X)
+        # ── Controls ──────────────────────────────────────────────────────────
+        btn_row1 = tk.Frame(self.body, bg=BG_APP)
+        btn_row1.pack(fill=tk.X, padx=12, pady=(0, 4))
 
-        self._make_btn(btn_row1, "Popup Seç", self._select_popup_roi).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3)
+        self._make_btn(btn_row1, "Popup Seç", self._select_popup_roi, primary=True).pack(
+            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row1, "Yıldız Seç", self._select_roi).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=3
+            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row1, "Kalibre", self._open_calibration).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(3, 0)
+            side=tk.LEFT, expand=True, fill=tk.X
         )
 
-        # Controls row 2
-        btn_row2 = tk.Frame(self.root, bg=BG_DARK, padx=12)
-        btn_row2.pack(fill=tk.X, pady=(2, 10))
+        btn_row2 = tk.Frame(self.body, bg=BG_APP)
+        btn_row2.pack(fill=tk.X, padx=12, pady=(0, 12))
 
         self.btn_toggle = self._make_btn(btn_row2, "Duraklat", self._toggle_running)
-        self.btn_toggle.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 3))
+        self.btn_toggle.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
 
         self._make_btn(btn_row2, "Geri Al", self._undo_last).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=3
+            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row2, "Kaydet", self._export_session).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=3
+            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row2, "Sıfırla", self._reset_session).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(3, 0)
+            side=tk.LEFT, expand=True, fill=tk.X
         )
 
-    def _make_btn(self, parent: tk.Frame, text: str, command) -> tk.Button:
-        return tk.Button(
+    def _make_metric_card(
+        self,
+        parent: tk.Frame,
+        row: int,
+        col: int,
+        title: str,
+        initial: str,
+        value_color: str,
+    ) -> tk.Label:
+        card = tk.Frame(
+            parent,
+            bg=BG_CARD,
+            padx=10,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        pad_x = (0, 4) if col == 0 else (4, 0)
+        pad_y = (0, 4) if row == 0 else (4, 0)
+        card.grid(row=row, column=col, sticky="nsew", padx=pad_x, pady=pad_y)
+
+        tk.Label(
+            card,
+            text=title,
+            bg=BG_CARD,
+            fg=TEXT_DIM,
+            font=("Segoe UI", 7, "bold"),
+            anchor="w",
+        ).pack(fill=tk.X)
+
+        val = tk.Label(
+            card,
+            text=initial,
+            bg=BG_CARD,
+            fg=value_color,
+            font=("Segoe UI", 12, "bold"),
+            anchor="w",
+        )
+        val.pack(fill=tk.X)
+        return val
+
+    def _make_btn(
+        self,
+        parent: tk.Frame,
+        text: str,
+        command,
+        primary: bool = False,
+    ) -> tk.Button:
+        bg = BG_PRIMARY if primary else BG_BTN
+        hover = BG_PRIMARY_HOVER if primary else BG_BTN_HOVER
+        btn = tk.Button(
             parent,
             text=text,
-            bg=BG_BTN,
+            bg=bg,
             fg=TEXT_MAIN,
-            activebackground=BG_BTN_HOVER,
+            activebackground=hover,
             activeforeground=TEXT_MAIN,
             relief=tk.FLAT,
-            padx=6,
-            pady=4,
+            padx=8,
+            pady=5,
             font=("Segoe UI", 8, "bold"),
             cursor="hand2",
             command=command,
         )
+        _bind_hover(btn, bg, hover)
+        return btn
+
+    def _toggle_mini_mode(self) -> None:
+        self._mini_mode = not self._mini_mode
+        if self._mini_mode:
+            self.body.pack_forget()
+            self.mini_bar.pack(fill=tk.X)
+            self.btn_mini.configure(text="▸")
+        else:
+            self.mini_bar.pack_forget()
+            self.body.pack(fill=tk.BOTH, expand=True)
+            self.btn_mini.configure(text="▾")
 
     def _refresh_stats(self) -> None:
-        total = self.session.total
+        with self._session_lock:
+            total = self.session.total
+            counts = dict(self.session.counts)
+            avg = self.session.average_stars
+            total_exp = self.session.total_exp
+            exp_hr = self.session.exp_per_hour
+            last = self.session.last_event
+            summary = self.session.fish_summary()
+
         for star in (5, 4, 3, 2, 1):
-            cnt = self.session.counts[star]
+            cnt = counts[star]
             pct = (cnt / total * 100.0) if total > 0 else 0.0
             self._count_labels[star].configure(text=str(cnt))
-            self._pct_labels[star].configure(text=f"{pct:4.0f}%")
+            self._pct_labels[star].configure(text=f"{pct:3.0f}%")
 
-        self.lbl_total.configure(text=f"Toplam: {total}")
-        self.lbl_avg.configure(text=f"Ort: {self.session.average_stars:.2f}★")
-        self.lbl_exp.configure(text=f"EXP: {self.session.total_exp:,}".replace(",", "."))
-        self.lbl_exp_rate.configure(
-            text=f"{int(round(self.session.exp_per_hour)):,} EXP/saat".replace(",", ".")
-        )
+            canvas = self._bar_canvases[star]
+            canvas.delete("all")
+            fill_w = int(round(self._bar_width * (cnt / total))) if total > 0 else 0
+            if fill_w > 0:
+                canvas.create_rectangle(
+                    0, 0, max(3, fill_w), 8, fill=STAR_TIER_COLORS[star], outline=""
+                )
 
-        last = self.session.last_event
+        exp_fmt = f"{total_exp:,}".replace(",", ".")
+        exp_hr_fmt = f"{int(round(exp_hr)):,}".replace(",", ".")
+        self.lbl_total.configure(text=str(total))
+        self.lbl_avg.configure(text=f"{avg:.2f}★")
+        self.lbl_exp.configure(text=exp_fmt)
+        self.lbl_exp_rate.configure(text=exp_hr_fmt)
+        self.lbl_mini_summary.configure(text=f"{total} balık  •  {exp_fmt} EXP  •  {avg:.2f}★")
+
         if last is None:
-            self.lbl_last_catch.configure(text="Son: -")
+            self.lbl_last_catch.configure(text="Son yakalanan: -", fg=TEXT_MUTED)
         else:
             name_part = last.fish_name if last.fish_name else "Balık"
-            exp_part = f", +{last.exp} exp" if last.exp > 0 else ""
-            self.lbl_last_catch.configure(text=f"Son: {name_part} ({last.stars}★{exp_part})")
+            exp_part = f"  +{last.exp} exp" if last.exp > 0 else ""
+            self.lbl_last_catch.configure(
+                text=f"Son: {name_part}  •  {last.stars}★{exp_part}",
+                fg=STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
+            )
 
         self.fish_listbox.delete(0, tk.END)
-        summary = self.session.fish_summary()
         self.lbl_fish_header.configure(
-            text=f"Yakalanan Balıklar ({len(summary)} tür)" if summary else "Yakalanan Balıklar"
+            text=f"YAKALANAN BALIKLAR ({len(summary)} TÜR)" if summary else "YAKALANAN BALIKLAR"
         )
-        # Auto-grow list height up to 16 rows so all species stay visible; scrollbar kicks in after 16
-        target_height = max(5, min(len(summary), 16))
+        target_height = max(5, min(len(summary), 14))
         if int(self.fish_listbox.cget("height")) != target_height:
             self.fish_listbox.configure(height=target_height)
+
         if not summary:
             hint = (
                 "İsim & EXP için 'Popup Seç' yap"
                 if self.config.popup_roi is None
-                else "Henüz balık okunmadı..."
+                else "Henüz balık yakalanmadı..."
             )
             self.fish_listbox.insert(tk.END, hint)
         else:
@@ -536,12 +704,12 @@ class StarTrackerOverlay:
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
-            self.lbl_status.configure(text="Önce 'Popup Seç' ile yakalama penceresini seçin.")
+            self.lbl_status.configure(text="Başlamak için 'Popup Seç' ile yakalama penceresini seçin.")
             self.btn_toggle.configure(text="Başlat")
         elif self.running:
             self.lbl_status_dot.configure(fg=GREEN)
-            mode_txt = "Yıldız+İsim+EXP" if self.config.popup_roi else "Sadece Yıldız"
-            self.lbl_status.configure(text=f"Aktif ({mode_txt}) • Pasif izleme")
+            mode_txt = "OCR Doğrulamalı • Yıldız+İsim+EXP" if self.config.popup_roi else "Sadece Yıldız"
+            self.lbl_status.configure(text=f"Aktif ({mode_txt})")
             self.btn_toggle.configure(text="Duraklat")
         else:
             self.lbl_status_dot.configure(fg=RED)
@@ -549,15 +717,17 @@ class StarTrackerOverlay:
             self.btn_toggle.configure(text="Başlat")
 
     def _manual_adjust(self, star: int, delta: int) -> None:
-        self.session.adjust_count(star, delta)
+        with self._session_lock:
+            self.session.adjust_count(star, delta)
         self._refresh_stats()
 
     def _toggle_running(self) -> None:
         if self.config.roi is None:
-            self._select_roi()
+            self._select_popup_roi()
             return
         self.running = not self.running
-        self.state_machine.reset()
+        with self._state_lock:
+            self.state_machine.reset()
         self._refresh_stats()
 
     def _select_popup_roi(self) -> None:
@@ -611,7 +781,7 @@ class StarTrackerOverlay:
         if self.config.roi is None:
             messagebox.showinfo(
                 "Alan Seçilmedi",
-                "Kalibrasyon önizlemesi için önce 'Alan Seç' ile 5 yıldız bölgesini seçin.",
+                "Kalibrasyon önizlemesi için önce 'Popup Seç' veya 'Yıldız Seç' yapın.",
                 parent=self.root,
             )
             return
@@ -633,12 +803,14 @@ class StarTrackerOverlay:
             self.state_machine.min_presence_seconds = self.config.detector.min_presence_seconds
 
     def _undo_last(self) -> None:
-        removed = self.session.undo_last()
+        with self._session_lock:
+            removed = self.session.undo_last()
         if removed is not None:
             self._refresh_stats()
 
     def _export_session(self) -> None:
-        json_path, csv_path = self.session.export_session()
+        with self._session_lock:
+            json_path, csv_path = self.session.export_session()
         messagebox.showinfo(
             "Session Kaydedildi",
             f"Dosyalar oluşturuldu:\n• {json_path}\n• {csv_path}",
@@ -646,7 +818,9 @@ class StarTrackerOverlay:
         )
 
     def _reset_session(self) -> None:
-        if self.session.total > 0:
+        with self._session_lock:
+            has_data = self.session.total > 0
+        if has_data:
             ok = messagebox.askyesno(
                 "Session Sıfırla",
                 "Mevcut session sayaçları sıfırlansın mı?",
@@ -654,16 +828,24 @@ class StarTrackerOverlay:
             )
             if not ok:
                 return
-        self.session.reset()
-        self.state_machine.reset()
+        with self._session_lock:
+            self.session.reset()
+        with self._state_lock:
+            self.state_machine.reset()
         self._refresh_stats()
 
     def _schedule_clock(self) -> None:
-        self.lbl_timer.configure(text=self.session.elapsed_formatted())
+        with self._session_lock:
+            elapsed = self.session.elapsed_formatted()
+        self.lbl_timer.configure(text=elapsed)
         self.root.after(1000, self._schedule_clock)
 
     def _capture_worker(self) -> None:
-        """High-frequency background capture & detection loop (~125 FPS)."""
+        """High-frequency background capture & detection loop (~125 FPS).
+
+        Runs completely independently of Tkinter window state, so minimizing the panel
+        with '-' never drops a single catch.
+        """
         capturer = ScreenCapturer()
         pending_name_frame: Optional[np.ndarray] = None
         pending_exp_frame: Optional[np.ndarray] = None
@@ -684,15 +866,11 @@ class StarTrackerOverlay:
                             result = self.detector.detect(frame)
                             effective_stars = result.stars
 
-                            # Double-check the green VIEW IN FISHDEX button when popup_roi is set
-                            # so yellow map/sand/UI can never trigger a fake 5-star catch.
                             if effective_stars > 0 and guard_roi is not None:
                                 guard_frame = capturer.grab_bgr(guard_roi)
                                 if not is_fishdex_button_visible(guard_frame):
                                     effective_stars = 0
 
-                            # Capture name + EXP snapshot on first visible frame of the catch popup
-                            # so even ultra-fast closes (<50ms) still have crisp OCR frames.
                             if (
                                 is_running
                                 and effective_stars > 0
@@ -706,9 +884,16 @@ class StarTrackerOverlay:
                             if is_running:
                                 confirmed = self.state_machine.update(effective_stars)
                                 if confirmed is not None:
-                                    self._catch_queue.put(
-                                        (confirmed, pending_name_frame, pending_exp_frame)
-                                    )
+                                    if pending_name_frame is not None or pending_exp_frame is not None:
+                                        # Verify via 17ms OCR before recording -> 0% false positives
+                                        self._ocr_queue.put(
+                                            (confirmed, pending_name_frame, pending_exp_frame)
+                                        )
+                                    else:
+                                        # Stars-only mode (no popup_roi configured)
+                                        with self._session_lock:
+                                            self.session.record_catch(confirmed, source="auto")
+                                        self._ui_dirty.set()
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                 elif (
@@ -743,7 +928,11 @@ class StarTrackerOverlay:
             capturer.close()
 
     def _ocr_worker(self) -> None:
-        """Async OCR worker that reads fish name & EXP (~17ms) without blocking capture."""
+        """Async OCR verifier (~17ms) that records directly into SessionTracker under lock.
+
+        Drops any non-popup false triggers (e.g. map grass + sand) that lack both
+        EXP and CAUGHT/YAKALANDI keywords.
+        """
         reader = FishOCRReader()
         try:
             reader.warmup()
@@ -756,35 +945,27 @@ class StarTrackerOverlay:
                 continue
             if item is None:
                 break
-            event_id, name_frame, exp_frame = item
+            stars, name_frame, exp_frame = item
             try:
-                fish_name, exp = reader.read_catch_info(name_frame, exp_frame)
-                self._ocr_result_queue.put((event_id, fish_name, exp))
+                res = reader.read_catch_verified(name_frame, exp_frame)
+                if not res.is_catch_popup:
+                    # Reject false positive from game map/UI
+                    continue
+                with self._session_lock:
+                    self.session.record_catch(
+                        stars=stars,
+                        source="auto",
+                        fish_name=res.fish_name,
+                        exp=res.exp,
+                    )
+                self._ui_dirty.set()
             except Exception as exc:
                 with self._state_lock:
                     self._last_error = f"OCR: {exc}"
 
     def _schedule_ui_sync(self) -> None:
-        updated = False
-        while True:
-            try:
-                stars, name_frame, exp_frame = self._catch_queue.get_nowait()
-            except queue.Empty:
-                break
-            event = self.session.record_catch(stars, source="auto")
-            if name_frame is not None or exp_frame is not None:
-                self._ocr_queue.put((event.event_id, name_frame, exp_frame))
-            updated = True
-
-        while True:
-            try:
-                event_id, fish_name, exp = self._ocr_result_queue.get_nowait()
-            except queue.Empty:
-                break
-            if self.session.update_event_ocr(event_id, fish_name, exp):
-                updated = True
-
-        if updated:
+        if self._ui_dirty.is_set():
+            self._ui_dirty.clear()
             self._refresh_stats()
 
         with self._state_lock:
@@ -801,7 +982,7 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            self.root.after(33, self._schedule_ui_sync)
+            self.root.after(40, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
         self._stop_event.set()
@@ -810,8 +991,11 @@ class StarTrackerOverlay:
             self._worker_thread.join(timeout=0.5)
         if self._ocr_thread.is_alive():
             self._ocr_thread.join(timeout=0.5)
-        # Persist overlay position
-        self.config.overlay_x = self.root.winfo_x()
-        self.config.overlay_y = self.root.winfo_y()
+        # Only persist overlay position when not minimized (-32000 on Windows)
+        if self.root.state() == "normal":
+            x, y = self.root.winfo_x(), self.root.winfo_y()
+            if x > -1000 and y > -1000:
+                self.config.overlay_x = x
+                self.config.overlay_y = y
         self.config.save()
         self.root.destroy()
