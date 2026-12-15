@@ -818,16 +818,17 @@ class StarTrackerOverlay:
             text="",
             bg=BG_CARD,
             fg=TEXT_DIM,
-            font=("Consolas", 7, "bold"),
+            font=("Consolas", 8, "bold"),
             anchor="w",
         )
-        self.lbl_price_header.pack(fill=tk.X, pady=(0, 4))
+        self.lbl_price_header.pack(fill=tk.X, padx=(4, 12), pady=(0, 4))
 
         price_list_wrap = tk.Frame(prices_card, bg=BG_APP)
         price_list_wrap.pack(fill=tk.BOTH, expand=True)
 
         self.price_listbox = tk.Listbox(
             price_list_wrap,
+            width=40,
             height=13,
             bg=BG_APP,
             fg=TEXT_MAIN,
@@ -1100,7 +1101,7 @@ class StarTrackerOverlay:
             self.price_listbox.insert(tk.END, tr(lang, "price_empty"))
         else:
             for fish_name, stars, cnt, _f_exp in summary:
-                short_name = fish_name[:19] + "…" if len(fish_name) > 20 else fish_name
+                short_name = fish_name[:15] + "…" if len(fish_name) > 16 else fish_name
                 p_info = self.price_service.get_price(fish_name)
                 if p_info is not None and p_info.current > 0:
                     cur_s = f"{p_info.current}FB"
@@ -1108,7 +1109,7 @@ class StarTrackerOverlay:
                 else:
                     cur_s = "-"
                     rng_s = "-"
-                row_txt = f"{short_name:<20} {stars}★  x{cnt:<3} {cur_s:<6} {rng_s}"
+                row_txt = f"{short_name:<16} {stars}★ x{cnt:<2} {cur_s:>5} {rng_s:>7}"
                 self.price_listbox.insert(tk.END, row_txt)
             self.price_listbox.yview_moveto(price_scroll_pos)
 
