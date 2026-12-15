@@ -56,6 +56,104 @@ def _bind_hover(widget: tk.Button, normal_bg: str, hover_bg: str) -> None:
     widget.bind("<Leave>", lambda _e: widget.configure(bg=normal_bg))
 
 
+class ModernScrollbar(tk.Canvas):
+    """Slim, dark, pill-style vertical scrollbar replacing the legacy Windows 95 Tk scrollbar."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        command,
+        width: int = 8,
+        track_color: str = BG_APP,
+        thumb_color: str = "#30363D",
+        thumb_hover: str = "#58A6FF",
+    ) -> None:
+        super().__init__(
+            parent,
+            width=width,
+            bg=track_color,
+            highlightthickness=0,
+            bd=0,
+            cursor="hand2",
+        )
+        self._command = command
+        self._thumb_color = thumb_color
+        self._thumb_hover = thumb_hover
+        self._hovered = False
+        self._dragging = False
+        self._drag_offset = 0.0
+        self._first = 0.0
+        self._last = 1.0
+
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonPress-1>", self._on_press)
+        self.bind("<B1-Motion>", self._on_drag)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def set(self, first: str | float, last: str | float) -> None:
+        self._first = float(first)
+        self._last = float(last)
+        self._redraw()
+
+    def _on_enter(self, _event: tk.Event) -> None:
+        self._hovered = True
+        self._redraw()
+
+    def _on_leave(self, _event: tk.Event) -> None:
+        self._hovered = False
+        if not self._dragging:
+            self._redraw()
+
+    def _on_press(self, event: tk.Event) -> None:
+        h = max(1, self.winfo_height())
+        y0 = self._first * h
+        y1 = self._last * h
+        if y0 <= event.y <= y1:
+            self._dragging = True
+            self._drag_offset = event.y - y0
+        else:
+            # Jump directly to clicked track position
+            span = self._last - self._first
+            target = max(0.0, min(1.0 - span, (event.y / h) - (span / 2.0)))
+            self._command("moveto", target)
+            self._dragging = True
+            self._drag_offset = (span * h) / 2.0
+        self._redraw()
+
+    def _on_drag(self, event: tk.Event) -> None:
+        if not self._dragging:
+            return
+        h = max(1, self.winfo_height())
+        span = self._last - self._first
+        target = (event.y - self._drag_offset) / h
+        target = max(0.0, min(1.0 - span, target))
+        self._command("moveto", target)
+
+    def _on_release(self, _event: tk.Event) -> None:
+        self._dragging = False
+        self._redraw()
+
+    def _redraw(self) -> None:
+        self.delete("all")
+        if self._first <= 0.0 and self._last >= 1.0:
+            return
+        w = max(4, self.winfo_width())
+        h = max(1, self.winfo_height())
+        y0 = max(2, int(round(self._first * h)) + 2)
+        y1 = min(h - 2, int(round(self._last * h)) - 2)
+        if y1 - y0 < 16:
+            y1 = min(h - 2, y0 + 16)
+        color = self._thumb_hover if (self._hovered or self._dragging) else self._thumb_color
+        pad_x = 1
+        r = max(2, (w - 2 * pad_x) // 2)
+        # Draw rounded pill thumb
+        self.create_oval(pad_x, y0, w - pad_x, y0 + 2 * r, fill=color, outline="")
+        self.create_oval(pad_x, y1 - 2 * r, w - pad_x, y1, fill=color, outline="")
+        self.create_rectangle(pad_x, y0 + r, w - pad_x, y1 - r, fill=color, outline="")
+
+
 class CalibrationWindow:
     """Live preview & tuning window showing the captured ROI, gold mask, and 5-slot ratios."""
 
@@ -514,9 +612,6 @@ class StarTrackerOverlay:
         list_container = tk.Frame(fish_card, bg=BG_APP)
         list_container.pack(fill=tk.X)
 
-        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=14)
-        fish_scroll.pack(side=tk.RIGHT, fill=tk.Y)
-
         self.fish_listbox = tk.Listbox(
             list_container,
             height=6,
@@ -527,10 +622,11 @@ class StarTrackerOverlay:
             highlightthickness=0,
             bd=0,
             font=("Consolas", 8),
-            yscrollcommand=fish_scroll.set,
         )
-        self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=4, pady=2)
-        fish_scroll.configure(command=self.fish_listbox.yview)
+        fish_scroll = ModernScrollbar(list_container, command=self.fish_listbox.yview, width=8)
+        fish_scroll.pack(side=tk.RIGHT, fill=tk.Y, padx=(2, 2), pady=2)
+        self.fish_listbox.configure(yscrollcommand=fish_scroll.set)
+        self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(4, 0), pady=2)
 
         # Ensure mouse wheel scrolling works reliably over both the list and its container
         def _on_fish_wheel(event: tk.Event) -> str:
