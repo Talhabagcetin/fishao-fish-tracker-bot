@@ -486,7 +486,7 @@ class PricesWindow:
         if not summary:
             self.listbox.insert(tk.END, tr(lang, "price_empty"))
         else:
-            for fish_name, stars, cnt, _f_exp in summary:
+            for idx, (fish_name, stars, cnt, _f_exp) in enumerate(summary):
                 p_info = price_service.get_price(fish_name)
                 if p_info is not None and p_info.current > 0:
                     cur_s = f"{p_info.current}FB"
@@ -496,6 +496,8 @@ class PricesWindow:
                     rng_s = "-"
                 row_txt = f"{fish_name:<{name_w}} {stars}★ x{cnt:<3} {cur_s:>6} {rng_s:>8}"
                 self.listbox.insert(tk.END, row_txt)
+                tier_color = STAR_TIER_COLORS.get(stars, TEXT_MAIN)
+                self.listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.listbox.yview_moveto(scroll_pos)
 
         # Gently widen window if a very long fish name needs extra horizontal space
@@ -1141,9 +1143,11 @@ class StarTrackerOverlay:
             )
             self.fish_listbox.insert(tk.END, hint)
         else:
-            for fish_name, stars, cnt, f_exp in summary:
+            for idx, (fish_name, stars, cnt, f_exp) in enumerate(summary):
                 exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
                 self.fish_listbox.insert(tk.END, f"{fish_name} [{stars}★] x{cnt}{exp_str}")
+                tier_color = STAR_TIER_COLORS.get(stars, TEXT_MAIN)
+                self.fish_listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.fish_listbox.yview_moveto(scroll_pos)
 
         # Keep pop-out PricesWindow synced live if it's open
