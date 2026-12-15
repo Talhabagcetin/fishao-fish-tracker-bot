@@ -332,6 +332,7 @@ class StarTrackerOverlay:
 
         self.running = self.config.roi is not None
         self._mini_mode = False
+        self._active_tab = "overview"  # "overview" or "prices"
         self._calibration_win: Optional[CalibrationWindow] = None
         self._cal_open: bool = False
         self._stop_event = threading.Event()
@@ -457,19 +458,56 @@ class StarTrackerOverlay:
         self.body = tk.Frame(self.root, bg=BG_APP)
         self.body.pack(fill=tk.BOTH, expand=True)
 
+        # ── Segmented Tab Switcher (Overview | Prices) ────────────────────────
+        tab_bar = tk.Frame(
+            self.body,
+            bg=BG_CARD,
+            padx=3,
+            pady=3,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        tab_bar.pack(fill=tk.X, padx=12, pady=(8, 4))
+
+        self.btn_tab_overview = tk.Button(
+            tab_bar,
+            text="",
+            relief=tk.FLAT,
+            pady=4,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=lambda: self._switch_tab("overview"),
+        )
+        self.btn_tab_overview.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 2))
+
+        self.btn_tab_prices = tk.Button(
+            tab_bar,
+            text="",
+            relief=tk.FLAT,
+            pady=4,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=lambda: self._switch_tab("prices"),
+        )
+        self.btn_tab_prices.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(2, 0))
+
+        # ── Tab 1: Overview Container ─────────────────────────────────────────
+        self.tab_overview = tk.Frame(self.body, bg=BG_APP)
+        self.tab_overview.pack(fill=tk.BOTH, expand=True)
+
         # Status subtitle
         self.lbl_status = tk.Label(
-            self.body,
+            self.tab_overview,
             text="",
             bg=BG_APP,
             fg=TEXT_DIM,
             font=("Segoe UI", 8),
             anchor="w",
         )
-        self.lbl_status.pack(fill=tk.X, padx=14, pady=(8, 4))
+        self.lbl_status.pack(fill=tk.X, padx=14, pady=(2, 4))
 
         # ── 2x2 Metric Cards ──────────────────────────────────────────────────
-        metrics_grid = tk.Frame(self.body, bg=BG_APP)
+        metrics_grid = tk.Frame(self.tab_overview, bg=BG_APP)
         metrics_grid.pack(fill=tk.X, padx=12, pady=(0, 8))
         metrics_grid.columnconfigure(0, weight=1, uniform="m")
         metrics_grid.columnconfigure(1, weight=1, uniform="m")
@@ -482,7 +520,7 @@ class StarTrackerOverlay:
 
         # ── Energy (Bait-based) Card ──────────────────────────────────────────
         energy_card = tk.Frame(
-            self.body,
+            self.tab_overview,
             bg=BG_CARD,
             padx=10,
             pady=6,
@@ -511,9 +549,9 @@ class StarTrackerOverlay:
         )
         self.lbl_bait.pack(side=tk.RIGHT)
 
-        # ── Live Market Value Card (Current / Min / Max FB) ───────────────────
+        # ── Clean Market Value Card (click Details ▸ to open Prices tab) ──────
         value_card = tk.Frame(
-            self.body,
+            self.tab_overview,
             bg=BG_CARD,
             padx=10,
             pady=6,
@@ -532,19 +570,24 @@ class StarTrackerOverlay:
         )
         self.lbl_value.pack(side=tk.LEFT)
 
-        self.lbl_value_range = tk.Label(
+        self.btn_value_details = tk.Button(
             value_card,
-            text="Min 0 / Max 0",
+            text="",
             bg=BG_CARD,
-            fg=TEXT_MUTED,
-            font=("Consolas", 8, "bold"),
-            anchor="e",
+            fg=CYAN,
+            activebackground=BG_CARD,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            bd=0,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=lambda: self._switch_tab("prices"),
         )
-        self.lbl_value_range.pack(side=tk.RIGHT)
+        self.btn_value_details.pack(side=tk.RIGHT)
 
         # ── 5★ to 1★ Distribution Card ────────────────────────────────────────
         stars_card = tk.Frame(
-            self.body,
+            self.tab_overview,
             bg=BG_CARD,
             padx=10,
             pady=8,
@@ -654,7 +697,7 @@ class StarTrackerOverlay:
 
         # ── Last Catch Highlight Pill ─────────────────────────────────────────
         last_card = tk.Frame(
-            self.body,
+            self.tab_overview,
             bg=BG_CARD_ALT,
             padx=10,
             pady=6,
@@ -675,7 +718,7 @@ class StarTrackerOverlay:
 
         # ── Caught Fish Species List ──────────────────────────────────────────
         fish_card = tk.Frame(
-            self.body,
+            self.tab_overview,
             bg=BG_CARD,
             padx=8,
             pady=6,
@@ -724,7 +767,7 @@ class StarTrackerOverlay:
         fish_card.bind("<MouseWheel>", _on_fish_wheel)
 
         # ── Controls ──────────────────────────────────────────────────────────
-        btn_row1 = tk.Frame(self.body, bg=BG_APP)
+        btn_row1 = tk.Frame(self.tab_overview, bg=BG_APP)
         btn_row1.pack(fill=tk.X, padx=12, pady=(0, 4))
 
         self.btn_popup = self._make_btn(btn_row1, "", self._select_popup_roi, primary=True)
@@ -734,7 +777,7 @@ class StarTrackerOverlay:
         self.btn_cal = self._make_btn(btn_row1, "", self._open_calibration)
         self.btn_cal.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
-        btn_row2 = tk.Frame(self.body, bg=BG_APP)
+        btn_row2 = tk.Frame(self.tab_overview, bg=BG_APP)
         btn_row2.pack(fill=tk.X, padx=12, pady=(0, 12))
 
         self.btn_toggle = self._make_btn(btn_row2, "", self._toggle_running)
@@ -747,7 +790,87 @@ class StarTrackerOverlay:
         self.btn_reset = self._make_btn(btn_row2, "", self._reset_session)
         self.btn_reset.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
+        # ── Tab 2: Prices Detail Page (hidden until selected) ─────────────────
+        self.tab_prices = tk.Frame(self.body, bg=BG_APP)
+
+        price_totals = tk.Frame(self.tab_prices, bg=BG_APP)
+        price_totals.pack(fill=tk.X, padx=12, pady=(4, 8))
+        price_totals.columnconfigure(0, weight=1, uniform="pt")
+        price_totals.columnconfigure(1, weight=1, uniform="pt")
+        price_totals.columnconfigure(2, weight=1, uniform="pt")
+
+        self.lbl_pt_cur = self._make_metric_card(price_totals, 0, 0, "price_total_cur", "0 FB", GOLD)
+        self.lbl_pt_min = self._make_metric_card(price_totals, 0, 1, "price_total_min", "0 FB", TEXT_MUTED)
+        self.lbl_pt_max = self._make_metric_card(price_totals, 0, 2, "price_total_max", "0 FB", GREEN)
+
+        prices_card = tk.Frame(
+            self.tab_prices,
+            bg=BG_CARD,
+            padx=8,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        prices_card.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 8))
+
+        self.lbl_price_header = tk.Label(
+            prices_card,
+            text="",
+            bg=BG_CARD,
+            fg=TEXT_DIM,
+            font=("Consolas", 7, "bold"),
+            anchor="w",
+        )
+        self.lbl_price_header.pack(fill=tk.X, pady=(0, 4))
+
+        price_list_wrap = tk.Frame(prices_card, bg=BG_APP)
+        price_list_wrap.pack(fill=tk.BOTH, expand=True)
+
+        self.price_listbox = tk.Listbox(
+            price_list_wrap,
+            height=13,
+            bg=BG_APP,
+            fg=TEXT_MAIN,
+            selectbackground=BG_BTN_HOVER,
+            selectforeground=TEXT_MAIN,
+            highlightthickness=0,
+            bd=0,
+            font=("Consolas", 8),
+        )
+        price_scroll = ModernScrollbar(price_list_wrap, command=self.price_listbox.yview, width=8)
+        price_scroll.pack(side=tk.RIGHT, fill=tk.Y, padx=(2, 2), pady=2)
+        self.price_listbox.configure(yscrollcommand=price_scroll.set)
+        self.price_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(4, 0), pady=2)
+
+        def _on_price_wheel(event: tk.Event) -> str:
+            step = -1 if event.delta > 0 else 1
+            self.price_listbox.yview_scroll(step, "units")
+            return "break"
+
+        self.price_listbox.bind("<MouseWheel>", _on_price_wheel)
+        price_list_wrap.bind("<MouseWheel>", _on_price_wheel)
+        prices_card.bind("<MouseWheel>", _on_price_wheel)
+
+        price_footer = tk.Frame(self.tab_prices, bg=BG_APP)
+        price_footer.pack(fill=tk.X, padx=12, pady=(0, 12))
+
+        self.lbl_price_cycle = tk.Label(
+            price_footer,
+            text="",
+            bg=BG_APP,
+            fg=TEXT_DIM,
+            font=("Consolas", 7),
+            anchor="w",
+        )
+        self.lbl_price_cycle.pack(side=tk.LEFT)
+
+        self.btn_refresh_prices = self._make_btn(
+            price_footer, "", self._manual_refresh_prices
+        )
+        self.btn_refresh_prices.pack(side=tk.RIGHT)
+
         self._apply_language_texts()
+        self._update_tab_styles()
 
     def _make_metric_card(
         self,
@@ -829,12 +952,41 @@ class StarTrackerOverlay:
         self.btn_lang.configure(text=lang.upper())
         for key, lbl in self._metric_title_labels.items():
             lbl.configure(text=tr(lang, key))
+        self.btn_tab_overview.configure(text=tr(lang, "tab_overview"))
+        self.btn_tab_prices.configure(text=tr(lang, "tab_prices"))
+        self.btn_value_details.configure(text=tr(lang, "value_details_link"))
+        self.lbl_price_header.configure(text=tr(lang, "price_col_header"))
+        self.btn_refresh_prices.configure(text=tr(lang, "price_refresh"))
         self.btn_popup.configure(text=tr(lang, "btn_select_popup"))
         self.btn_bait.configure(text=tr(lang, "btn_select_bait"))
         self.btn_cal.configure(text=tr(lang, "btn_calibrate"))
         self.btn_undo.configure(text=tr(lang, "btn_undo"))
         self.btn_save.configure(text=tr(lang, "btn_save"))
         self.btn_reset.configure(text=tr(lang, "btn_reset"))
+
+    def _switch_tab(self, tab_name: str) -> None:
+        if tab_name not in ("overview", "prices"):
+            return
+        self._active_tab = tab_name
+        if tab_name == "overview":
+            self.tab_prices.pack_forget()
+            self.tab_overview.pack(fill=tk.BOTH, expand=True)
+        else:
+            self.tab_overview.pack_forget()
+            self.tab_prices.pack(fill=tk.BOTH, expand=True)
+        self._update_tab_styles()
+        self._refresh_stats()
+
+    def _update_tab_styles(self) -> None:
+        if self._active_tab == "overview":
+            self.btn_tab_overview.configure(bg=BG_PRIMARY, fg=TEXT_MAIN, activebackground=BG_PRIMARY_HOVER)
+            self.btn_tab_prices.configure(bg=BG_CARD, fg=TEXT_MUTED, activebackground=BG_BTN_HOVER)
+        else:
+            self.btn_tab_overview.configure(bg=BG_CARD, fg=TEXT_MUTED, activebackground=BG_BTN_HOVER)
+            self.btn_tab_prices.configure(bg=BG_PRIMARY, fg=TEXT_MAIN, activebackground=BG_PRIMARY_HOVER)
+
+    def _manual_refresh_prices(self) -> None:
+        self.price_service.refresh_async(force=True, on_done=lambda _ok: self._ui_dirty.set())
 
     def _toggle_mini_mode(self) -> None:
         self._mini_mode = not self._mini_mode
@@ -885,9 +1037,11 @@ class StarTrackerOverlay:
         val_min_fmt = f"{val_min:,}".replace(",", ".")
         val_max_fmt = f"{val_max:,}".replace(",", ".")
         self.lbl_value.configure(text=tr(lang, "value_label", cur=val_cur_fmt))
-        self.lbl_value_range.configure(
-            text=tr(lang, "value_range", mn=val_min_fmt, mx=val_max_fmt)
-        )
+        self.lbl_pt_cur.configure(text=f"{val_cur_fmt} FB")
+        self.lbl_pt_min.configure(text=f"{val_min_fmt} FB")
+        self.lbl_pt_max.configure(text=f"{val_max_fmt} FB")
+        cycle = self.price_service.last_cycle_key or "-"
+        self.lbl_price_cycle.configure(text=tr(lang, "price_updated", cycle=cycle))
         if self.config.bait_roi is None:
             self.lbl_bait.configure(text=tr(lang, "bait_unset"), fg=TEXT_DIM)
         elif current_bait is None:
@@ -927,21 +1081,28 @@ class StarTrackerOverlay:
             self.fish_listbox.insert(tk.END, hint)
         else:
             for fish_name, stars, cnt, f_exp in summary:
+                exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
+                self.fish_listbox.insert(tk.END, f"{fish_name} [{stars}★] x{cnt}{exp_str}")
+            self.fish_listbox.yview_moveto(scroll_pos)
+
+        # Populate Tab 2 (Prices Detail Table)
+        price_scroll_pos = self.price_listbox.yview()[0]
+        self.price_listbox.delete(0, tk.END)
+        if not summary:
+            self.price_listbox.insert(tk.END, tr(lang, "price_empty"))
+        else:
+            for fish_name, stars, cnt, _f_exp in summary:
+                short_name = fish_name[:19] + "…" if len(fish_name) > 20 else fish_name
                 p_info = self.price_service.get_price(fish_name)
                 if p_info is not None and p_info.current > 0:
-                    rng = (
-                        f" ({p_info.price_min}-{p_info.price_max})"
-                        if p_info.price_max > 0
-                        else ""
-                    )
-                    price_str = f" • {p_info.current}FB{rng}"
+                    cur_s = f"{p_info.current}FB"
+                    rng_s = f"{p_info.price_min}-{p_info.price_max}" if p_info.price_max > 0 else "-"
                 else:
-                    price_str = ""
-                exp_str = f" +{f_exp}xp" if f_exp > 0 else ""
-                self.fish_listbox.insert(
-                    tk.END, f"{fish_name} [{stars}★] x{cnt}{price_str}{exp_str}"
-                )
-            self.fish_listbox.yview_moveto(scroll_pos)
+                    cur_s = "-"
+                    rng_s = "-"
+                row_txt = f"{short_name:<20} {stars}★  x{cnt:<3} {cur_s:<6} {rng_s}"
+                self.price_listbox.insert(tk.END, row_txt)
+            self.price_listbox.yview_moveto(price_scroll_pos)
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
