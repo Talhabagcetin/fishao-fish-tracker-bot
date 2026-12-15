@@ -296,16 +296,16 @@ class TestFishPriceService(unittest.TestCase):
             self.assertEqual(mn, 172)
             self.assertEqual(mx, 280)
 
-    def test_market_cycle_resets_at_03_00_utc(self) -> None:
+    def test_market_cycle_resets_at_00_00_utc(self) -> None:
         from datetime import datetime, timezone
 
-        before_reset = datetime(2026, 12, 15, 2, 59, tzinfo=timezone.utc)
-        at_reset = datetime(2026, 12, 15, 3, 0, tzinfo=timezone.utc)
+        before_reset = datetime(2026, 12, 14, 23, 59, tzinfo=timezone.utc)  # 02:59 TR
+        at_reset = datetime(2026, 12, 15, 0, 0, tzinfo=timezone.utc)        # 03:00 TR
         after_reset = datetime(2026, 12, 15, 14, 0, tzinfo=timezone.utc)
 
-        self.assertEqual(current_market_cycle_key(before_reset), "2026-12-14@03:00Z")
-        self.assertEqual(current_market_cycle_key(at_reset), "2026-12-15@03:00Z")
-        self.assertEqual(current_market_cycle_key(after_reset), "2026-12-15@03:00Z")
+        self.assertEqual(current_market_cycle_key(before_reset), "2026-12-14@00:00Z")
+        self.assertEqual(current_market_cycle_key(at_reset), "2026-12-15@00:00Z")
+        self.assertEqual(current_market_cycle_key(after_reset), "2026-12-15@00:00Z")
 
 
 if __name__ == "__main__":
