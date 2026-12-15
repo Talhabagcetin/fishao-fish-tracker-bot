@@ -10,7 +10,7 @@ import numpy as np
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.ocr_reader import get_official_star_rating, parse_bait_count, parse_exp, parse_fish_name
-from src.prices import FishPriceService
+from src.prices import FishPriceService, current_market_cycle_key
 from src.session import BaitEnergyTracker, SessionTracker
 
 
@@ -295,6 +295,17 @@ class TestFishPriceService(unittest.TestCase):
             self.assertGreater(cur, 0)
             self.assertEqual(mn, 172)
             self.assertEqual(mx, 280)
+
+    def test_market_cycle_resets_at_03_00_utc(self) -> None:
+        from datetime import datetime, timezone
+
+        before_reset = datetime(2026, 12, 15, 2, 59, tzinfo=timezone.utc)
+        at_reset = datetime(2026, 12, 15, 3, 0, tzinfo=timezone.utc)
+        after_reset = datetime(2026, 12, 15, 14, 0, tzinfo=timezone.utc)
+
+        self.assertEqual(current_market_cycle_key(before_reset), "2026-12-14@03:00Z")
+        self.assertEqual(current_market_cycle_key(at_reset), "2026-12-15@03:00Z")
+        self.assertEqual(current_market_cycle_key(after_reset), "2026-12-15@03:00Z")
 
 
 if __name__ == "__main__":

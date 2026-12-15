@@ -4,7 +4,7 @@ import json
 import threading
 import urllib.request
 from dataclasses import dataclass
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -12,6 +12,19 @@ _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 _CATALOG_PATH = _DATA_DIR / "fishdex_catalog.json"
 _CACHE_PATH = _DATA_DIR / "prices_cache.json"
 _MARKET_DATA_URL = "https://www.fishao.net/wiki/market/__data.json"
+_MARKET_RESET_HOUR_UTC = 3  # FISHAO market prices refresh daily at 03:00 UTC
+
+
+def current_market_cycle_key(now_utc: Optional[datetime] = None) -> str:
+    """Return the active FISHAO daily market cycle key (resets at 03:00 UTC every day).
+
+    Examples:
+      - 2026-12-15 02:59 UTC -> '2026-12-14@03:00Z'
+      - 2026-12-15 03:00 UTC -> '2026-12-15@03:00Z'
+    """
+    dt = datetime.now(timezone.utc) if now_utc is None else now_utc.astimezone(timezone.utc)
+    shifted = dt - timedelta(hours=_MARKET_RESET_HOUR_UTC)
+    return f"{shifted.date().isoformat()}@03:00Z"
 
 
 @dataclass
@@ -76,7 +89,7 @@ class FishPriceService:
         self._lock = threading.Lock()
         self._by_name_lower: dict[str, dict] = {}
         self._live_by_id: dict[int, dict[str, int]] = {}
-        self.last_updated_date: Optional[str] = None
+        self.last_cycle_key: Optional[str] = None
         self.is_live_loaded: bool = False
 
         self._load_catalog()
@@ -107,16 +120,17 @@ class FishPriceService:
             raw_prices = cached.get("prices", {})
             if isinstance(raw_prices, dict) and raw_prices:
                 self._live_by_id = {int(k): v for k, v in raw_prices.items()}
-                self.last_updated_date = str(cached.get("date", ""))
+                self.last_cycle_key = str(cached.get("cycle", ""))
                 self.is_live_loaded = True
         except (OSError, json.JSONDecodeError, ValueError):
             pass
 
-    def _save_cache(self, today_str: str, prices: dict[int, dict[str, int]]) -> None:
+    def _save_cache(self, cycle_key: str, prices: dict[int, dict[str, int]]) -> None:
         try:
             self._cache_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
-                "date": today_str,
+                "cycle": cycle_key,
+                "fetched_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "source": _MARKET_DATA_URL,
                 "prices": {str(k): v for k, v in prices.items()},
             }
@@ -125,9 +139,9 @@ class FishPriceService:
             pass
 
     def refresh_live_prices(self, force: bool = False) -> bool:
-        """Fetch today's live fish prices from fishao.net (skipped if already cached today)."""
-        today_str = date.today().isoformat()
-        if not force and self.is_live_loaded and self.last_updated_date == today_str:
+        """Fetch live fish prices from fishao.net if the current 03:00 UTC cycle isn't cached yet."""
+        cycle_key = current_market_cycle_key()
+        if not force and self.is_live_loaded and self.last_cycle_key == cycle_key:
             return True
         try:
             req = urllib.request.Request(
@@ -140,9 +154,9 @@ class FishPriceService:
                 return False
             with self._lock:
                 self._live_by_id = parsed
-                self.last_updated_date = today_str
+                self.last_cycle_key = cycle_key
                 self.is_live_loaded = True
-            self._save_cache(today_str, parsed)
+            self._save_cache(cycle_key, parsed)
             return True
         except Exception:
             return False
