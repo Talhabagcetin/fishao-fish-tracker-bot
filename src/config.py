@@ -58,8 +58,8 @@ class DetectorConfig:
     settle_seconds: float = 0.08
     min_presence_seconds: float = 0.025
     reset_seconds: float = 0.08
-    # Background capture loop interval (ms) — 8ms ≈ 125 checks/sec
-    poll_interval_ms: int = 8
+    # Background capture loop interval (ms) — 25ms ≈ 40 checks/sec (zero DWM stutter)
+    poll_interval_ms: int = 25
 
 
 @dataclass

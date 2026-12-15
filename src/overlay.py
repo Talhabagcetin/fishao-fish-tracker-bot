@@ -1025,6 +1025,8 @@ class StarTrackerOverlay:
         capturer = ScreenCapturer()
         pending_name_frame: Optional[np.ndarray] = None
         pending_exp_frame: Optional[np.ndarray] = None
+        prev_bait_frame: Optional[np.ndarray] = None
+        bait_confirm_reads_left = 0
         last_bait_poll = 0.0
         try:
             while not self._stop_event.is_set():
@@ -1097,17 +1099,33 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Poll bait counter every 0.35s when idle (never blocks catch OCR)
+                # Pixel-diff gated bait polling: only run OCR when bait pixels actually change
+                # (plus 1 confirmation read), avoiding continuous heavy OCR while idle.
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= 0.35
+                    and (t0 - last_bait_poll) >= 0.50
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
                     try:
                         bait_frame = capturer.grab_bgr(bait_roi)
-                        self._ocr_queue.put(("bait", bait_frame))
+                        changed = (
+                            prev_bait_frame is None
+                            or prev_bait_frame.shape != bait_frame.shape
+                            or float(
+                                np.abs(
+                                    bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
+                                ).mean()
+                            )
+                            > 2.5
+                        )
+                        if changed:
+                            prev_bait_frame = bait_frame
+                            bait_confirm_reads_left = 2
+                        if bait_confirm_reads_left > 0:
+                            bait_confirm_reads_left -= 1
+                            self._ocr_queue.put(("bait", bait_frame))
                     except Exception:
                         pass
 

@@ -188,13 +188,24 @@ class FishOCRReader:
         if self._engine is None:
             from rapidocr_onnxruntime import RapidOCR
 
-            self._engine = RapidOCR(use_angle_cls=False, use_text_det=False)
+            # Restrict to 1 thread so OCR never steals CPU cores from the game (0 FPS drops)
+            self._engine = RapidOCR(
+                use_angle_cls=False,
+                use_text_det=False,
+                intra_op_num_threads=1,
+                inter_op_num_threads=1,
+            )
 
     def _ensure_det_engine(self) -> None:
         if self._det_engine is None:
             from rapidocr_onnxruntime import RapidOCR
 
-            self._det_engine = RapidOCR(use_angle_cls=False, use_text_det=True)
+            self._det_engine = RapidOCR(
+                use_angle_cls=False,
+                use_text_det=True,
+                intra_op_num_threads=1,
+                inter_op_num_threads=1,
+            )
 
     def read_catch_info(
         self,
