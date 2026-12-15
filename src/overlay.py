@@ -673,13 +673,10 @@ class StarTrackerOverlay:
         btn_row1 = tk.Frame(self.body, bg=BG_APP)
         btn_row1.pack(fill=tk.X, padx=12, pady=(0, 4))
 
-        self._make_btn(btn_row1, "Popup Seç", self._select_popup_roi, primary=True).pack(
+        self._make_btn(btn_row1, "Balık Ekranı Seç", self._select_popup_roi, primary=True).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row1, "Yem Seç", self._select_bait_roi).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
-        )
-        self._make_btn(btn_row1, "Yıldız", self._select_roi).pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
         )
         self._make_btn(btn_row1, "Kalibre", self._open_calibration).pack(
@@ -843,7 +840,7 @@ class StarTrackerOverlay:
 
         if not summary:
             hint = (
-                "İsim & EXP için 'Popup Seç' yap"
+                "Başlamak için 'Balık Ekranı Seç' yap"
                 if self.config.popup_roi is None
                 else "Henüz balık yakalanmadı..."
             )
@@ -856,7 +853,7 @@ class StarTrackerOverlay:
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
-            self.lbl_status.configure(text="Başlamak için 'Popup Seç' ile yakalama penceresini seçin.")
+            self.lbl_status.configure(text="Başlamak için 'Balık Ekranı Seç' ile yakalama kartını seçin.")
             self.btn_toggle.configure(text="Başlat")
         elif self.running:
             self.lbl_status_dot.configure(fg=GREEN)

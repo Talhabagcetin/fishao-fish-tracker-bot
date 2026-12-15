@@ -176,6 +176,7 @@ class FishOCRReader:
 
     def __init__(self) -> None:
         self._engine = None
+        self._det_engine = None
 
     def warmup(self) -> None:
         """Preload ONNX model on background thread so even the first catch is fast."""
@@ -188,6 +189,12 @@ class FishOCRReader:
             from rapidocr_onnxruntime import RapidOCR
 
             self._engine = RapidOCR(use_angle_cls=False, use_text_det=False)
+
+    def _ensure_det_engine(self) -> None:
+        if self._det_engine is None:
+            from rapidocr_onnxruntime import RapidOCR
+
+            self._det_engine = RapidOCR(use_angle_cls=False, use_text_det=True)
 
     def read_catch_info(
         self,
@@ -236,16 +243,30 @@ class FishOCRReader:
         return CatchOCRResult(fish_name=fish_name, exp=exp, is_catch_popup=is_popup)
 
     def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:
-        """Read the current bait stack count from a small cropped bait counter ROI."""
+        """Read the current bait stack count from either a tight number crop or a full bait icon."""
         if bait_bgr is None or bait_bgr.size == 0:
             return None
-        # Upscale small bait counter numbers 2x so tiny digits read crisply
         h, w = bait_bgr.shape[:2]
         img = bait_bgr
-        if h < 44 or w < 60:
+        if h < 48 or w < 64:
             img = cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+
+        # Fast path: tight crop around just the number
         self._ensure_engine()
         rec_res, _ = self._engine.text_recognizer([img])
-        if not rec_res:
+        if rec_res:
+            val = parse_bait_count([str(rec_res[0][0])])
+            if val is not None:
+                return val
+
+        # Fallback path: user selected the whole bait icon box -> locate the number with detector
+        self._ensure_det_engine()
+        det_res, _ = self._det_engine(img)
+        if not det_res:
             return None
-        return parse_bait_count([str(rec_res[0][0])])
+        for item in det_res:
+            if len(item) >= 2 and item[1]:
+                val = parse_bait_count([str(item[1])])
+                if val is not None:
+                    return val
+        return None
