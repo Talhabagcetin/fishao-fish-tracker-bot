@@ -1,44 +1,91 @@
 # FISHAO Star Tracker
 
-FISHAO oynarken tek bir session boyunca yakaladığın **1★ – 5★** balıkları otomatik sayan, **tamamen pasif** (salt okunur) masaüstü sayacı ve mini overlay aracı.
+A **100% passive, read-only** desktop HUD overlay for **FISHAO** that tracks your fishing session statistics — **1★–5★ star counts, fish names, EXP gained, EXP per cast, and energy spent (via bait counter)** — without ever interacting with the game.
 
-## Nasıl Çalışır? (Neden Oyuna Müdahale Etmez?)
+> **Fair Play / Strictly Passive:** This tool **never** sends mouse clicks, keyboard inputs, or macros, and **never** reads/modifies game memory, attaches to the game/browser process, or intercepts network traffic. It only captures small user-selected screen regions via the OS (`mss`) and runs offline OCR locally — like an automated personal notepad.
 
-- **Sıfır tıklama / sıfır klavye girişi:** Hiçbir otomasyon, makro veya input göndermez.
-- **Sıfır bellek / süreç erişimi:** Oyunun belleğini okumaz, process'ine bağlanmaz, ağ trafiğine dokunmaz.
-- **Sadece ekran görüntüsü okuma:** İşletim sistemi seviyesinde (`mss`) yalnızca seçtiğin küçük yıldız bölgesinin piksellerini okur ve OpenCV ile yanan sarı/altın yıldızları (1–5) sayar.
-- **Tekrar saymayı önleyen durum makinesi:** Balık yakalama penceresi açık kaldığı sürece aynı balığı tekrar saymaz; pencere kapandıktan sonra bir sonraki balığa hazır hale gelir. Yıldızların sırayla yanma animasyonunu (1→2→3→4→5) bekleyip sabitlenince kaydeder.
+---
 
-## Kurulum
+## Features
+
+- **1★ – 5★ Star Tracking:** Color-coded star tiers with live distribution bars, percentages, total fish count, and average star rating.
+- **Fast-Close & Zero False-Positive Detection:** Background capture thread (`~40 FPS`) captures the popup frame immediately so even ultra-fast popup closes are counted, while cream-background, `VIEW IN FISHDEX` button, and OCR verification eliminate map/UI false positives.
+- **Fish Name & EXP OCR (Ignores `cm`):** Offline `rapidocr-onnxruntime` recognition (`~17–20 ms`, single-threaded so it never causes game FPS drops) reads the fish name and EXP while strictly ignoring fish length (`cm`).
+- **Built-in Official FishDex Auto-Correction:** Includes `614` English ([data/fishdex.json](data/fishdex.json)) and `554` Turkish ([data/fishdex_tr.json](data/fishdex_tr.json)) FISHAO fish names to automatically correct minor OCR typos.
+- **Star-Sorted Caught Fish List:** Groups catches by `(fish name, stars)`, sorted from `5★` down to `1★`, inside a compact fixed-height box with a custom dark scrollbar.
+- **Bait-Based Energy Counter (`-1 bait = +1 energy`):** Optional bait ROI tracks energy spent per cast, automatically ignoring bait purchases (count increases) and bait stack switches, using pixel-diff gating for near-zero idle CPU.
+- **EXP / Cast Metric:** Automatically calculates average EXP per cast (`Total EXP / Energy Used`, falling back to `Total EXP / Total Fish` if bait tracking is not enabled).
+- **Modern Dark HUD:** Always-on-top compact overlay with **TR / EN** live language switch, **Mini Mode** collapse, reliable minimized (`-`) background tracking, manual `+/-` adjustments, **Undo**, and **JSON / CSV** session export.
+
+---
+
+## Installation (Windows)
+
+Requires **Python 3.10+**.
 
 ```powershell
+git clone <your-repo-url>
+cd fishao-star-tracker
+
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-## Kullanım
+---
+
+## Usage
 
 ```powershell
-python main.py
+.\.venv\Scripts\python.exe main.py
 ```
 
-1. Oyunda bir balık yakalayıp yıldızların göründüğü ekranı aç.
-2. Overlay üzerinden **Alan Seç** butonuna bas ve **5 yıldızın tamamını** içine alacak şekilde dikdörtgen çiz.
-3. Gerekirse **Kalibre** penceresini açarak canlı maskeyi ve 5 slotun altın renk yüzdelerini kontrol et (HSV ve eşik değerlerini sürükleyerek anında ince ayar yapabilirsin).
-4. Balık tutmaya devam et — overlay her yakalamada 1★–5★ sayaçlarını otomatik günceller.
-5. Session sonunda **Kaydet** ile sonuçları `sessions/` klasörüne JSON ve CSV olarak dışa aktarabilirsin.
+1. Catch a fish in FISHAO so the catch popup is visible.
+2. Click **`Balık Ekranı Seç`** / **`Select Catch Box`** and drag a rectangle tightly around the **4 edges of the catch popup**. Stars, fish name, EXP, and popup verification regions are derived automatically.
+3. *(Optional)* Click **`Yem Seç`** / **`Select Bait`** and select your bait counter (or bait icon) to track **Energy Used** and **EXP / Cast**.
+4. Switch UI language anytime with the **`TR` / `EN`** button in the top-right header, or collapse to a single-line bar with **`▾`**.
+5. Click **`Kaydet` / `Save`** to export your session summary and full catch history to `sessions/` (`.json` and `.csv`).
 
-## Özellikler
+*(Need fine-tuning? Open **`Kalibre` / `Calibrate`** to inspect the live 5-slot star mask and adjust HSV, threshold, or timing sliders.)*
 
-- Her zaman üstte duran (always-on-top) kompakt koyu tema HUD
-- 1★ – 5★ adetleri, yüzdelik dağılım, toplam balık, ortalama yıldız ve session süresi
-- Canlı kalibrasyon ve HSV / slot eşiği önizleme penceresi
-- Manuel `+` / `-` düzeltme ve **Geri Al (Undo)** desteği
-- JSON ve CSV dışa aktarma
+---
 
-## Testler
+## Project Structure
+
+```text
+fishao-star-tracker/
+├── main.py                  # Entry point (Windows per-monitor DPI awareness)
+├── requirements.txt         # Python dependencies
+├── data/
+│   ├── fishdex.json         # 614 official English FISHAO fish names
+│   └── fishdex_tr.json      # 554 Turkish FISHAO fish names
+├── src/
+│   ├── capture.py           # Passive OS-level screen region grabber (mss)
+│   ├── config.py            # JSON config & popup sub-ROI geometry
+│   ├── detector.py          # HSV 5-slot star detector, popup guards & state machine
+│   ├── i18n.py              # TR / EN UI translations
+│   ├── ocr_reader.py        # Offline batched RapidOCR + FishDex typo snapper
+│   ├── overlay.py           # Modern Tkinter HUD, calibration window & worker threads
+│   ├── roi_selector.py      # Fullscreen drag-to-select ROI overlay
+│   └── session.py           # Session stats, bait energy tracker & JSON/CSV export
+└── tests/
+    └── test_detector.py     # Unit tests (detector, state machine, OCR parsers, bait tracker)
+```
+
+---
+
+## Running Tests
 
 ```powershell
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
+---
+
+## Türkçe Özet
+
+**FISHAO Star Tracker**, oyun oynarken tek oturumdaki **1★–5★ balık dağılımını, balık isimlerini, toplam EXP'yi, olta atışı başına EXP'yi (`EXP / ATIŞ`) ve yem üzerinden harcanan enerjiyi** sayan, tamamen pasif bir masaüstü sayacıdır.
+
+- **Hiçbir tıklama, makro, bellek okuma veya oyuna müdahale yapmaz.**
+- **`Balık Ekranı Seç`** ile yakalama penceresini tek seferde seçmen yeterlidir; **`Yem Seç`** ile yem kutusunu seçersen enerji ve `EXP / ATIŞ` da otomatik hesaplanır.
+- Sağ üstten **`TR` / `EN`** dilini anında değiştirebilir, **`Kaydet`** ile oturumu `sessions/` klasörüne JSON/CSV olarak aktarabilirsin.
