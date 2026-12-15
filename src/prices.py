@@ -132,7 +132,7 @@ class FishPriceService:
         try:
             req = urllib.request.Request(
                 _MARKET_DATA_URL,
-                headers={"User-Agent": "FISHAO-Star-Tracker/1.0"},
+                headers={"User-Agent": "Mozilla/5.0"},
             )
             raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "ignore")
             parsed = _decode_sveltekit_market(json.loads(raw))
