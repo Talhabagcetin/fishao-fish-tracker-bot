@@ -128,8 +128,8 @@ def parse_bait_count(texts: list[str]) -> Optional[int]:
     joined = " ".join(t.strip() for t in texts if t and t.strip()).strip()
     # Optional leading 'x'/'X' multiplier (e.g. "x42")
     cleaned = re.sub(r"^[xX×]\s*", "", joined)
-    # Only accept pure numeric-like tokens (reject arbitrary words like "no digits")
-    if not re.fullmatch(r"[0-9OolI,\.\s]+", cleaned):
+    # Only accept pure numeric-like tokens with at least one actual digit (reject standalone "O"/"l")
+    if not re.fullmatch(r"[0-9OolI,\.\s]+", cleaned) or not re.search(r"\d", cleaned):
         return None
     normalized = cleaned.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
     val = _to_int(normalized)
@@ -251,15 +251,17 @@ class FishOCRReader:
         if h < 48 or w < 64:
             img = cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
 
-        # Fast path: tight crop around just the number
-        self._ensure_engine()
-        rec_res, _ = self._engine.text_recognizer([img])
-        if rec_res:
-            val = parse_bait_count([str(rec_res[0][0])])
-            if val is not None:
-                return val
+        # If the ROI looks like a full square bait icon rather than a thin single-line number,
+        # use text detection directly so the bait graphic itself isn't misread as a digit.
+        is_full_icon = h >= 42 and (h / max(1, w)) > 0.60
+        if not is_full_icon:
+            self._ensure_engine()
+            rec_res, _ = self._engine.text_recognizer([img])
+            if rec_res:
+                val = parse_bait_count([str(rec_res[0][0])])
+                if val is not None:
+                    return val
 
-        # Fallback path: user selected the whole bait icon box -> locate the number with detector
         self._ensure_det_engine()
         det_res, _ = self._det_engine(img)
         if not det_res:

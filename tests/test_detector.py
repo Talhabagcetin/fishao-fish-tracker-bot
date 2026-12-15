@@ -209,7 +209,8 @@ class TestBaitEnergyTracker(unittest.TestCase):
         self.assertEqual(parse_bait_count(["86"]), 86)
         self.assertEqual(parse_bait_count(["x42"]), 42)
         self.assertEqual(parse_bait_count(["1,250"]), 1250)
-        self.assertEqual(parse_bait_count(["lO"]), 10)
+        self.assertEqual(parse_bait_count(["1O"]), 10)
+        self.assertIsNone(parse_bait_count(["O"]))
         self.assertIsNone(parse_bait_count(["no digits"]))
 
 
