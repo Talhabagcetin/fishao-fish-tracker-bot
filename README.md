@@ -24,8 +24,8 @@ A **100% passive, read-only** desktop HUD overlay for **FISHAO** that tracks you
 Requires **Python 3.10+**.
 
 ```powershell
-git clone <your-repo-url>
-cd fishao-star-tracker
+git clone https://github.com/Talhabagcetin/fishao-fish-tracker-bot.git
+cd fishao-fish-tracker-bot
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
