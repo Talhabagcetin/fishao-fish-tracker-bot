@@ -68,6 +68,7 @@ class AppConfig:
     popup_roi: Optional[ROI] = None
     bait_roi: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
+    language: str = "tr"
     overlay_alpha: float = 0.92
     overlay_x: int = 40
     overlay_y: int = 40
@@ -129,6 +130,7 @@ class AppConfig:
             popup_roi=popup_roi,
             bait_roi=bait_roi,
             detector=detector,
+            language=str(raw.get("language", "tr")),
             overlay_alpha=float(raw.get("overlay_alpha", 0.92)),
             overlay_x=int(raw.get("overlay_x", 40)),
             overlay_y=int(raw.get("overlay_y", 40)),

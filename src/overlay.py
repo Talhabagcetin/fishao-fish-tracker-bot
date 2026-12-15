@@ -20,6 +20,7 @@ from .detector import (
     TrackerState,
     is_fishdex_button_visible,
 )
+from .i18n import tr
 from .ocr_reader import FishOCRReader
 from .roi_selector import ROISelector
 from .session import SessionTracker
@@ -162,8 +163,9 @@ class CalibrationWindow:
     def __init__(self, parent: tk.Misc, config: AppConfig, on_change) -> None:
         self.config = config
         self.on_change = on_change
+        lang = self.config.language
         self.win = tk.Toplevel(parent)
-        self.win.title("Kalibrasyon & Canlı Önizleme")
+        self.win.title(tr(lang, "cal_title"))
         self.win.configure(bg=BG_APP)
         self.win.attributes("-topmost", True)
         self.win.resizable(False, False)
@@ -173,7 +175,7 @@ class CalibrationWindow:
 
         tk.Label(
             self.win,
-            text="Seçili Alan (5 Slot) ve Altın Renk Maskesi",
+            text=tr(lang, "cal_heading"),
             bg=BG_APP,
             fg=GOLD,
             font=("Segoe UI", 10, "bold"),
@@ -191,7 +193,7 @@ class CalibrationWindow:
 
         self.lbl_info = tk.Label(
             self.win,
-            text="Slot oranları: -",
+            text=tr(lang, "cal_slot_init"),
             bg=BG_APP,
             fg=TEXT_MAIN,
             font=("Consolas", 9),
@@ -209,7 +211,7 @@ class CalibrationWindow:
         controls.pack(fill=tk.X, padx=14, pady=(0, 14))
 
         self.var_thresh = tk.DoubleVar(value=self.config.detector.slot_gold_threshold * 100.0)
-        self._add_slider(controls, "Yıldız Eşiği (%)", self.var_thresh, 2, 60, self._apply_settings)
+        self._add_slider(controls, tr(lang, "cal_thresh"), self.var_thresh, 2, 60, self._apply_settings)
 
         self.var_h_min = tk.IntVar(value=self.config.detector.hsv_lower[0])
         self._add_slider(controls, "Hue Min", self.var_h_min, 0, 60, self._apply_settings)
@@ -224,10 +226,10 @@ class CalibrationWindow:
         self._add_slider(controls, "Val Min", self.var_v_min, 0, 255, self._apply_settings)
 
         self.var_poll_ms = tk.IntVar(value=self.config.detector.poll_interval_ms)
-        self._add_slider(controls, "Tarama (ms)", self.var_poll_ms, 5, 100, self._apply_settings)
+        self._add_slider(controls, tr(lang, "cal_poll"), self.var_poll_ms, 5, 100, self._apply_settings)
 
         self.var_settle_ms = tk.IntVar(value=int(round(self.config.detector.settle_seconds * 1000)))
-        self._add_slider(controls, "Onay (ms)", self.var_settle_ms, 20, 400, self._apply_settings)
+        self._add_slider(controls, tr(lang, "cal_settle"), self.var_settle_ms, 20, 400, self._apply_settings)
 
     def _add_slider(
         self,
@@ -308,9 +310,8 @@ class CalibrationWindow:
         self.lbl_mask.configure(image=self._photo_mask)
 
         ratios_txt = "  ".join(f"S{i + 1}:{int(r * 100):2d}%" for i, r in enumerate(result.slot_ratios))
-        self.lbl_info.configure(
-            text=f"{ratios_txt}\nAlgılanan: {result.stars}★  |  Durum: {state.value}"
-        )
+        det_txt = tr(self.config.language, "cal_detected", stars=result.stars, state=state.value)
+        self.lbl_info.configure(text=f"{ratios_txt}\n{det_txt}")
 
 
 class StarTrackerOverlay:
@@ -408,8 +409,24 @@ class StarTrackerOverlay:
             cursor="hand2",
             command=self._toggle_mini_mode,
         )
-        self.btn_mini.pack(side=tk.RIGHT, padx=(6, 0))
+        self.btn_mini.pack(side=tk.RIGHT, padx=(4, 0))
         _bind_hover(self.btn_mini, BG_BTN, BG_BTN_HOVER)
+
+        self.btn_lang = tk.Button(
+            header,
+            text=self.config.language.upper(),
+            bg=BG_BTN,
+            fg=CYAN,
+            activebackground=BG_BTN_HOVER,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            width=3,
+            font=("Segoe UI", 7, "bold"),
+            cursor="hand2",
+            command=self._toggle_language,
+        )
+        self.btn_lang.pack(side=tk.RIGHT, padx=(6, 0))
+        _bind_hover(self.btn_lang, BG_BTN, BG_BTN_HOVER)
 
         self.lbl_timer = tk.Label(
             header,
@@ -452,10 +469,11 @@ class StarTrackerOverlay:
         metrics_grid.columnconfigure(0, weight=1, uniform="m")
         metrics_grid.columnconfigure(1, weight=1, uniform="m")
 
-        self.lbl_total = self._make_metric_card(metrics_grid, 0, 0, "TOPLAM BALIK", "0", TEXT_MAIN)
-        self.lbl_avg = self._make_metric_card(metrics_grid, 0, 1, "ORTALAMA", "0.00★", GOLD)
-        self.lbl_exp = self._make_metric_card(metrics_grid, 1, 0, "TOPLAM EXP", "0", CYAN)
-        self.lbl_exp_per_cast = self._make_metric_card(metrics_grid, 1, 1, "EXP / ATIŞ", "0.0", GREEN)
+        self._metric_title_labels: dict[str, tk.Label] = {}
+        self.lbl_total = self._make_metric_card(metrics_grid, 0, 0, "metric_total", "0", TEXT_MAIN)
+        self.lbl_avg = self._make_metric_card(metrics_grid, 0, 1, "metric_avg", "0.00★", GOLD)
+        self.lbl_exp = self._make_metric_card(metrics_grid, 1, 0, "metric_exp", "0", CYAN)
+        self.lbl_exp_per_cast = self._make_metric_card(metrics_grid, 1, 1, "metric_exp_cast", "0.0", GREEN)
 
         # ── Energy (Bait-based) Card ──────────────────────────────────────────
         energy_card = tk.Frame(
@@ -673,38 +691,34 @@ class StarTrackerOverlay:
         btn_row1 = tk.Frame(self.body, bg=BG_APP)
         btn_row1.pack(fill=tk.X, padx=12, pady=(0, 4))
 
-        self._make_btn(btn_row1, "Balık Ekranı Seç", self._select_popup_roi, primary=True).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
-        )
-        self._make_btn(btn_row1, "Yem Seç", self._select_bait_roi).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
-        )
-        self._make_btn(btn_row1, "Kalibre", self._open_calibration).pack(
-            side=tk.LEFT, expand=True, fill=tk.X
-        )
+        self.btn_popup = self._make_btn(btn_row1, "", self._select_popup_roi, primary=True)
+        self.btn_popup.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_bait = self._make_btn(btn_row1, "", self._select_bait_roi)
+        self.btn_bait.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_cal = self._make_btn(btn_row1, "", self._open_calibration)
+        self.btn_cal.pack(side=tk.LEFT, expand=True, fill=tk.X)
 
         btn_row2 = tk.Frame(self.body, bg=BG_APP)
         btn_row2.pack(fill=tk.X, padx=12, pady=(0, 12))
 
-        self.btn_toggle = self._make_btn(btn_row2, "Duraklat", self._toggle_running)
+        self.btn_toggle = self._make_btn(btn_row2, "", self._toggle_running)
         self.btn_toggle.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
 
-        self._make_btn(btn_row2, "Geri Al", self._undo_last).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
-        )
-        self._make_btn(btn_row2, "Kaydet", self._export_session).pack(
-            side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4)
-        )
-        self._make_btn(btn_row2, "Sıfırla", self._reset_session).pack(
-            side=tk.LEFT, expand=True, fill=tk.X
-        )
+        self.btn_undo = self._make_btn(btn_row2, "", self._undo_last)
+        self.btn_undo.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_save = self._make_btn(btn_row2, "", self._export_session)
+        self.btn_save.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_reset = self._make_btn(btn_row2, "", self._reset_session)
+        self.btn_reset.pack(side=tk.LEFT, expand=True, fill=tk.X)
+
+        self._apply_language_texts()
 
     def _make_metric_card(
         self,
         parent: tk.Frame,
         row: int,
         col: int,
-        title: str,
+        title_key: str,
         initial: str,
         value_color: str,
     ) -> tk.Label:
@@ -720,14 +734,16 @@ class StarTrackerOverlay:
         pad_y = (0, 4) if row == 0 else (4, 0)
         card.grid(row=row, column=col, sticky="nsew", padx=pad_x, pady=pad_y)
 
-        tk.Label(
+        title_lbl = tk.Label(
             card,
-            text=title,
+            text=tr(self.config.language, title_key),
             bg=BG_CARD,
             fg=TEXT_DIM,
             font=("Segoe UI", 7, "bold"),
             anchor="w",
-        ).pack(fill=tk.X)
+        )
+        title_lbl.pack(fill=tk.X)
+        self._metric_title_labels[title_key] = title_lbl
 
         val = tk.Label(
             card,
@@ -766,6 +782,24 @@ class StarTrackerOverlay:
         _bind_hover(btn, bg, hover)
         return btn
 
+    def _toggle_language(self) -> None:
+        self.config.language = "en" if self.config.language == "tr" else "tr"
+        self.config.save()
+        self._apply_language_texts()
+        self._refresh_stats()
+
+    def _apply_language_texts(self) -> None:
+        lang = self.config.language
+        self.btn_lang.configure(text=lang.upper())
+        for key, lbl in self._metric_title_labels.items():
+            lbl.configure(text=tr(lang, key))
+        self.btn_popup.configure(text=tr(lang, "btn_select_popup"))
+        self.btn_bait.configure(text=tr(lang, "btn_select_bait"))
+        self.btn_cal.configure(text=tr(lang, "btn_calibrate"))
+        self.btn_undo.configure(text=tr(lang, "btn_undo"))
+        self.btn_save.configure(text=tr(lang, "btn_save"))
+        self.btn_reset.configure(text=tr(lang, "btn_reset"))
+
     def _toggle_mini_mode(self) -> None:
         self._mini_mode = not self._mini_mode
         if self._mini_mode:
@@ -803,30 +837,31 @@ class StarTrackerOverlay:
                     0, 0, max(3, fill_w), 8, fill=STAR_TIER_COLORS[star], outline=""
                 )
 
+        lang = self.config.language
         exp_fmt = f"{total_exp:,}".replace(",", ".")
         self.lbl_total.configure(text=str(total))
         self.lbl_avg.configure(text=f"{avg:.2f}★")
         self.lbl_exp.configure(text=exp_fmt)
         self.lbl_exp_per_cast.configure(text=f"{exp_cast:.1f}")
-        self.lbl_energy.configure(text=f"⚡ HARCANAN ENERJİ: {energy_used}")
+        self.lbl_energy.configure(text=tr(lang, "energy_label", n=energy_used))
         if self.config.bait_roi is None:
-            self.lbl_bait.configure(text="Yem Seçilmedi", fg=TEXT_DIM)
+            self.lbl_bait.configure(text=tr(lang, "bait_unset"), fg=TEXT_DIM)
         elif current_bait is None:
-            self.lbl_bait.configure(text="Yem okunuyor...", fg=TEXT_MUTED)
+            self.lbl_bait.configure(text=tr(lang, "bait_reading"), fg=TEXT_MUTED)
         else:
-            self.lbl_bait.configure(text=f"Yem: {current_bait}", fg=TEXT_MAIN)
+            self.lbl_bait.configure(text=tr(lang, "bait_count", n=current_bait), fg=TEXT_MAIN)
 
         self.lbl_mini_summary.configure(
-            text=f"{total} balık  •  {exp_fmt} EXP  •  ⚡{energy_used}  •  {avg:.2f}★"
+            text=tr(lang, "mini_summary", total=total, exp=exp_fmt, energy=energy_used, avg=avg)
         )
 
         if last is None:
-            self.lbl_last_catch.configure(text="Son yakalanan: -", fg=TEXT_MUTED)
+            self.lbl_last_catch.configure(text=tr(lang, "last_none"), fg=TEXT_MUTED)
         else:
-            name_part = last.fish_name if last.fish_name else "Balık"
+            name_part = last.fish_name if last.fish_name else tr(lang, "fish_fallback")
             exp_part = f"  +{last.exp} exp" if last.exp > 0 else ""
             self.lbl_last_catch.configure(
-                text=f"Son: {name_part}  •  {last.stars}★{exp_part}",
+                text=f"{tr(lang, 'last_prefix')}: {name_part}  •  {last.stars}★{exp_part}",
                 fg=STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
             )
 
@@ -834,14 +869,16 @@ class StarTrackerOverlay:
         self.fish_listbox.delete(0, tk.END)
         unique_species = len({item[0] for item in summary})
         self.lbl_fish_header.configure(
-            text=f"YAKALANAN BALIKLAR ({unique_species} TÜR)" if summary else "YAKALANAN BALIKLAR"
+            text=tr(lang, "fish_list_header", n=unique_species)
+            if summary
+            else tr(lang, "fish_list_empty_header")
         )
 
         if not summary:
             hint = (
-                "Başlamak için 'Balık Ekranı Seç' yap"
+                tr(lang, "fish_hint_no_roi")
                 if self.config.popup_roi is None
-                else "Henüz balık yakalanmadı..."
+                else tr(lang, "fish_hint_waiting")
             )
             self.fish_listbox.insert(tk.END, hint)
         else:
@@ -852,17 +889,17 @@ class StarTrackerOverlay:
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
-            self.lbl_status.configure(text="Başlamak için 'Balık Ekranı Seç' ile yakalama kartını seçin.")
-            self.btn_toggle.configure(text="Başlat")
+            self.lbl_status.configure(text=tr(lang, "status_no_roi"))
+            self.btn_toggle.configure(text=tr(lang, "btn_start"))
         elif self.running:
             self.lbl_status_dot.configure(fg=GREEN)
-            mode_txt = "OCR Doğrulamalı • Yıldız+İsim+EXP" if self.config.popup_roi else "Sadece Yıldız"
-            self.lbl_status.configure(text=f"Aktif ({mode_txt})")
-            self.btn_toggle.configure(text="Duraklat")
+            status_key = "status_active_full" if self.config.popup_roi else "status_active_stars"
+            self.lbl_status.configure(text=tr(lang, status_key))
+            self.btn_toggle.configure(text=tr(lang, "btn_pause"))
         else:
             self.lbl_status_dot.configure(fg=RED)
-            self.lbl_status.configure(text="Duraklatıldı")
-            self.btn_toggle.configure(text="Başlat")
+            self.lbl_status.configure(text=tr(lang, "status_paused"))
+            self.btn_toggle.configure(text=tr(lang, "btn_start"))
 
     def _manual_adjust(self, star: int, delta: int) -> None:
         with self._session_lock:
@@ -901,7 +938,7 @@ class StarTrackerOverlay:
             self.root,
             on_selected=_on_selected,
             on_cancel=_on_cancel,
-            prompt="Tüm balık yakalama penceresini (popup) sürükleyip seçin  |  İptal için ESC",
+            prompt=tr(self.config.language, "prompt_popup"),
         )
 
     def _select_bait_roi(self) -> None:
@@ -928,7 +965,7 @@ class StarTrackerOverlay:
             self.root,
             on_selected=_on_selected,
             on_cancel=_on_cancel,
-            prompt="Yem sayısının göründüğü küçük kutuyu seçin  |  İptal için ESC",
+            prompt=tr(self.config.language, "prompt_bait"),
         )
 
     def _select_roi(self) -> None:
@@ -953,10 +990,11 @@ class StarTrackerOverlay:
         ROISelector(self.root, on_selected=_on_selected, on_cancel=_on_cancel)
 
     def _open_calibration(self) -> None:
+        lang = self.config.language
         if self.config.roi is None:
             messagebox.showinfo(
-                "Alan Seçilmedi",
-                "Kalibrasyon önizlemesi için önce 'Popup Seç' veya 'Yıldız Seç' yapın.",
+                tr(lang, "msg_no_roi_title"),
+                tr(lang, "msg_no_roi_body"),
                 parent=self.root,
             )
             return
@@ -984,21 +1022,23 @@ class StarTrackerOverlay:
             self._refresh_stats()
 
     def _export_session(self) -> None:
+        lang = self.config.language
         with self._session_lock:
             json_path, csv_path = self.session.export_session()
         messagebox.showinfo(
-            "Session Kaydedildi",
-            f"Dosyalar oluşturuldu:\n• {json_path}\n• {csv_path}",
+            tr(lang, "msg_saved_title"),
+            tr(lang, "msg_saved_body", json=json_path, csv=csv_path),
             parent=self.root,
         )
 
     def _reset_session(self) -> None:
+        lang = self.config.language
         with self._session_lock:
             has_data = self.session.total > 0
         if has_data:
             ok = messagebox.askyesno(
-                "Session Sıfırla",
-                "Mevcut session sayaçları sıfırlansın mı?",
+                tr(lang, "msg_reset_title"),
+                tr(lang, "msg_reset_body"),
                 parent=self.root,
             )
             if not ok:

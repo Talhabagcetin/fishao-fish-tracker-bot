@@ -252,11 +252,15 @@ class TestOCRParsers(unittest.TestCase):
         # Turkish suffix + tiny 2-char noise rejection
         self.assertEqual(parse_fish_name(["Sazan YAKALANDI!"]), "Sazan")
         self.assertEqual(parse_fish_name(["ML"]), "")
-        # Official FISHAO FishDex dictionary snap fixes 1-2 letter OCR typos
+        # Official FISHAO FishDex dictionary snap fixes 1-2 letter OCR typos (EN & TR)
         self.assertEqual(parse_fish_name(["Chinese Fdlse Gudgeon CAUGHT!"]), "Chinese False Gudgeon")
         self.assertEqual(parse_fish_name(["Achlles Tang CAUGHT!"]), "Achilles Tang")
         self.assertEqual(parse_fish_name(["Lemonpeel Anglfish CAUGHT!"]), "Lemonpeel Angelfish")
         self.assertEqual(parse_fish_name(["Red-stripedCoby CAUGHT!"]), "Red-striped Goby")
+        self.assertEqual(
+            parse_fish_name(["Limon Kabuklu Melek Baligi YAKALANDI!"]),
+            "Limon Kabuklu Melek Balığı",
+        )
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)

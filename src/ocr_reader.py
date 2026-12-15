@@ -10,26 +10,32 @@ from typing import Optional
 import cv2
 import numpy as np
 
-_FISHDEX_PATH = Path(__file__).resolve().parent.parent / "data" / "fishdex.json"
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+_FISHDEX_PATHS = [_DATA_DIR / "fishdex.json", _DATA_DIR / "fishdex_tr.json"]
 _FISHDEX_NAMES: list[str] = []
 _FISHDEX_BY_LOWER: dict[str, str] = {}
 _FISHDEX_LOWERS: list[str] = []
 
 
 def _load_fishdex() -> None:
-    if _FISHDEX_NAMES or not _FISHDEX_PATH.exists():
+    if _FISHDEX_NAMES:
         return
-    try:
-        loaded = json.loads(_FISHDEX_PATH.read_text(encoding="utf-8"))
-        if isinstance(loaded, list):
-            for entry in loaded:
-                if isinstance(entry, str) and entry.strip():
-                    clean = entry.strip()
-                    _FISHDEX_NAMES.append(clean)
-                    _FISHDEX_BY_LOWER[clean.lower()] = clean
-            _FISHDEX_LOWERS.extend(_FISHDEX_BY_LOWER.keys())
-    except (OSError, json.JSONDecodeError):
-        pass
+    for path in _FISHDEX_PATHS:
+        if not path.exists():
+            continue
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                for entry in loaded:
+                    if isinstance(entry, str) and entry.strip():
+                        clean = entry.strip()
+                        low = clean.lower()
+                        if low not in _FISHDEX_BY_LOWER:
+                            _FISHDEX_NAMES.append(clean)
+                            _FISHDEX_BY_LOWER[low] = clean
+        except (OSError, json.JSONDecodeError):
+            pass
+    _FISHDEX_LOWERS.extend(_FISHDEX_BY_LOWER.keys())
 
 
 def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
@@ -66,11 +72,11 @@ class CatchOCRResult:
     fish_name: str
     exp: int
     is_catch_popup: bool
-_LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-z]+")
+_LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-zÇĞİÖŞÜçğıöşü]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
-_LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-Z][a-z])")
-_MISSING_SPACE_PATTERN = re.compile(r"([a-z])([A-Z])")
+_LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü])")
+_MISSING_SPACE_PATTERN = re.compile(r"([a-zçğıöşü])([A-ZÇĞİÖŞÜ])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
 
