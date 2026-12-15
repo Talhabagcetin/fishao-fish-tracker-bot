@@ -1050,7 +1050,15 @@ class StarTrackerOverlay:
             self.lbl_bait.configure(text=tr(lang, "bait_count", n=current_bait), fg=TEXT_MAIN)
 
         self.lbl_mini_summary.configure(
-            text=tr(lang, "mini_summary", total=total, exp=exp_fmt, energy=energy_used, avg=avg)
+            text=tr(
+                lang,
+                "mini_summary",
+                total=total,
+                exp=exp_fmt,
+                value=val_cur_fmt,
+                energy=energy_used,
+                avg=avg,
+            )
         )
 
         if last is None:
