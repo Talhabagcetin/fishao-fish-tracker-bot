@@ -1034,8 +1034,13 @@ class StarTrackerOverlay:
     def _reset_session(self) -> None:
         lang = self.config.language
         with self._session_lock:
-            has_data = self.session.total > 0
-        if has_data:
+            has_data = self.session.total > 0 or self.session.energy_used > 0
+        has_areas = (
+            self.config.roi is not None
+            or self.config.popup_roi is not None
+            or self.config.bait_roi is not None
+        )
+        if has_data or has_areas:
             ok = messagebox.askyesno(
                 tr(lang, "msg_reset_title"),
                 tr(lang, "msg_reset_body"),
@@ -1043,9 +1048,14 @@ class StarTrackerOverlay:
             )
             if not ok:
                 return
+        self.running = False
         with self._session_lock:
             self.session.reset()
         with self._state_lock:
+            self.config.roi = None
+            self.config.popup_roi = None
+            self.config.bait_roi = None
+            self.config.save()
             self.state_machine.reset()
         self._refresh_stats()
 

@@ -46,7 +46,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "msg_saved_title": "Session Kaydedildi",
         "msg_saved_body": "Dosyalar oluşturuldu:\n• {json}\n• {csv}",
         "msg_reset_title": "Session Sıfırla",
-        "msg_reset_body": "Mevcut session sayaçları sıfırlansın mı?",
+        "msg_reset_body": "Mevcut session sayaçları ve seçili alanlar (balık ekranı & yem) sıfırlansın mı?",
         "error_prefix": "Hata",
     },
     "en": {
@@ -94,7 +94,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "msg_saved_title": "Session Saved",
         "msg_saved_body": "Files exported:\n• {json}\n• {csv}",
         "msg_reset_title": "Reset Session",
-        "msg_reset_body": "Reset all current session counters?",
+        "msg_reset_body": "Reset all current session counters and selected areas (catch box & bait)?",
         "error_prefix": "Error",
     },
 }
