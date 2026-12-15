@@ -1,11 +1,51 @@
 from __future__ import annotations
 
+import difflib
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 
 import cv2
 import numpy as np
+
+_FISHDEX_PATH = Path(__file__).resolve().parent.parent / "data" / "fishdex.json"
+_FISHDEX_NAMES: list[str] = []
+_FISHDEX_BY_LOWER: dict[str, str] = {}
+_FISHDEX_LOWERS: list[str] = []
+
+
+def _load_fishdex() -> None:
+    if _FISHDEX_NAMES or not _FISHDEX_PATH.exists():
+        return
+    try:
+        loaded = json.loads(_FISHDEX_PATH.read_text(encoding="utf-8"))
+        if isinstance(loaded, list):
+            for entry in loaded:
+                if isinstance(entry, str) and entry.strip():
+                    clean = entry.strip()
+                    _FISHDEX_NAMES.append(clean)
+                    _FISHDEX_BY_LOWER[clean.lower()] = clean
+            _FISHDEX_LOWERS.extend(_FISHDEX_BY_LOWER.keys())
+    except (OSError, json.JSONDecodeError):
+        pass
+
+
+def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
+    """Snap a cleaned OCR fish name to the exact official FISHAO FishDex spelling."""
+    if not name:
+        return ""
+    _load_fishdex()
+    if not _FISHDEX_LOWERS:
+        return name
+    lower = name.lower()
+    if lower in _FISHDEX_BY_LOWER:
+        return _FISHDEX_BY_LOWER[lower]
+    matches = difflib.get_close_matches(lower, _FISHDEX_LOWERS, n=1, cutoff=cutoff)
+    if matches:
+        return _FISHDEX_BY_LOWER[matches[0]]
+    return name
 
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp"
 _EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp)\b", re.IGNORECASE)
@@ -48,7 +88,7 @@ def parse_fish_name(texts: list[str]) -> str:
     # Reject 1-2 char OCR noise like "ML"
     if len(cleaned) < 3:
         return ""
-    return cleaned
+    return snap_to_fishdex(cleaned)
 
 
 def parse_exp(texts: list[str]) -> int:
