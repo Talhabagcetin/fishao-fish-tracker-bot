@@ -125,13 +125,14 @@ def parse_bait_count(texts: list[str]) -> Optional[int]:
     """Extract an integer bait count (e.g. '86', 'x42', '1,200') from bait counter OCR."""
     if not texts:
         return None
-    joined = " ".join(t.strip() for t in texts if t and t.strip())
-    # Fix common single-digit OCR confusions on small bait numbers
-    normalized = joined.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
-    m = re.search(r"(\d[\d,\.]*)", normalized)
-    if not m:
+    joined = " ".join(t.strip() for t in texts if t and t.strip()).strip()
+    # Optional leading 'x'/'X' multiplier (e.g. "x42")
+    cleaned = re.sub(r"^[xX×]\s*", "", joined)
+    # Only accept pure numeric-like tokens (reject arbitrary words like "no digits")
+    if not re.fullmatch(r"[0-9OolI,\.\s]+", cleaned):
         return None
-    val = _to_int(m.group(1))
+    normalized = cleaned.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    val = _to_int(normalized)
     if val < 0 or val > 999999:
         return None
     return val
