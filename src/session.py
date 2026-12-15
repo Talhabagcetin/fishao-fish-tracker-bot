@@ -19,18 +19,90 @@ class CatchEvent:
     exp: int = 0
 
 
+class BaitEnergyTracker:
+    """Tracks energy spent from a bait stack counter (-1 bait = +1 energy used).
+
+    - Requires `confirm_reads` consecutive identical readings to reject 1-frame OCR glitches.
+    - Increases in bait count (buying bait / switching to a bigger stack) are ignored.
+    - Sudden huge drops (> `max_single_drop`, e.g. switching to a smaller stack) are treated
+      as a bait switch rather than energy spent.
+    """
+
+    def __init__(self, confirm_reads: int = 2, max_single_drop: int = 5) -> None:
+        self.confirm_reads = max(1, confirm_reads)
+        self.max_single_drop = max(1, max_single_drop)
+        self.reset()
+
+    def reset(self) -> None:
+        self.current_bait: Optional[int] = None
+        self.energy_used: int = 0
+        self._pending_val: Optional[int] = None
+        self._pending_count: int = 0
+
+    def reset_baseline(self) -> None:
+        """Reset only the bait baseline (e.g. when re-selecting ROI) while keeping energy_used."""
+        self.current_bait = None
+        self._pending_val = None
+        self._pending_count = 0
+
+    def update(self, reading: Optional[int]) -> int:
+        """Feed latest OCR bait count. Returns newly added energy delta (0 or >0)."""
+        if reading is None or reading < 0:
+            self._pending_val = None
+            self._pending_count = 0
+            return 0
+
+        if reading == self._pending_val:
+            self._pending_count += 1
+        else:
+            self._pending_val = reading
+            self._pending_count = 1
+
+        if self._pending_count < self.confirm_reads:
+            return 0
+
+        # Stable reading confirmed
+        if self.current_bait is None:
+            self.current_bait = reading
+            return 0
+
+        if reading == self.current_bait:
+            return 0
+
+        delta = 0
+        if reading < self.current_bait:
+            drop = self.current_bait - reading
+            if drop <= self.max_single_drop:
+                self.energy_used += drop
+                delta = drop
+        # If reading > current_bait (bought bait) or huge drop (switched stack):
+        # ignore energy change and just update baseline to the new count.
+        self.current_bait = reading
+        return delta
+
+
 class SessionTracker:
     """Tracks 1-5 star fish counts, fish names, EXP, and catch history for a single session."""
 
     def __init__(self, sessions_dir: str = "sessions") -> None:
         self.sessions_dir = Path(sessions_dir)
         self._next_id = 1
+        self.bait_tracker = BaitEnergyTracker()
         self.reset()
 
     def reset(self) -> None:
         self.started_at: datetime = datetime.now()
         self.counts: dict[int, int] = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
         self.history: list[CatchEvent] = []
+        self.bait_tracker.reset()
+
+    @property
+    def energy_used(self) -> int:
+        return self.bait_tracker.energy_used
+
+    @property
+    def current_bait(self) -> Optional[int]:
+        return self.bait_tracker.current_bait
 
     def record_catch(
         self,
@@ -138,19 +210,20 @@ class SessionTracker:
     def last_event(self) -> Optional[CatchEvent]:
         return self.history[-1] if self.history else None
 
-    def fish_summary(self) -> list[tuple[str, int, int]]:
-        """Return [(fish_name, count, total_exp), ...] sorted by count desc, then name."""
-        agg: dict[str, list[int]] = {}
+    def fish_summary(self) -> list[tuple[str, int, int, int]]:
+        """Return [(fish_name, stars, count, total_exp), ...] sorted by count desc, stars desc, name."""
+        agg: dict[tuple[str, int], list[int]] = {}
         for event in self.history:
             name = event.fish_name.strip()
             if not name:
                 continue
-            if name not in agg:
-                agg[name] = [0, 0]
-            agg[name][0] += 1
-            agg[name][1] += event.exp
-        items = [(name, vals[0], vals[1]) for name, vals in agg.items()]
-        items.sort(key=lambda item: (-item[1], item[0].lower()))
+            key = (name, event.stars)
+            if key not in agg:
+                agg[key] = [0, 0]
+            agg[key][0] += 1
+            agg[key][1] += event.exp
+        items = [(name, stars, vals[0], vals[1]) for (name, stars), vals in agg.items()]
+        items.sort(key=lambda item: (-item[2], -item[1], item[0].lower()))
         return items
 
     def elapsed_formatted(self) -> str:
@@ -171,11 +244,12 @@ class SessionTracker:
             "exported_at": datetime.now().isoformat(timespec="seconds"),
             "total": self.total,
             "total_exp": self.total_exp,
+            "energy_used": self.energy_used,
             "average_stars": round(self.average_stars, 3),
             "counts": {str(k): v for k, v in self.counts.items()},
             "fish_summary": [
-                {"fish_name": name, "count": cnt, "exp": exp}
-                for name, cnt, exp in self.fish_summary()
+                {"fish_name": name, "stars": stars, "count": cnt, "exp": exp}
+                for name, stars, cnt, exp in self.fish_summary()
             ],
             "history": [
                 {

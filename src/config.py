@@ -66,6 +66,7 @@ class DetectorConfig:
 class AppConfig:
     roi: Optional[ROI] = None
     popup_roi: Optional[ROI] = None
+    bait_roi: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     overlay_alpha: float = 0.92
     overlay_x: int = 40
@@ -112,6 +113,9 @@ class AppConfig:
         popup_data = raw.get("popup_roi")
         popup_roi = ROI(**popup_data) if isinstance(popup_data, dict) else None
 
+        bait_data = raw.get("bait_roi")
+        bait_roi = ROI(**bait_data) if isinstance(bait_data, dict) else None
+
         det_data = raw.get("detector")
         if isinstance(det_data, dict):
             valid_fields = DetectorConfig.__dataclass_fields__.keys()
@@ -123,6 +127,7 @@ class AppConfig:
         return cls(
             roi=roi,
             popup_roi=popup_roi,
+            bait_roi=bait_roi,
             detector=detector,
             overlay_alpha=float(raw.get("overlay_alpha", 0.92)),
             overlay_x=int(raw.get("overlay_x", 40)),

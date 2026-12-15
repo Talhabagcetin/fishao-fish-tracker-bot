@@ -121,6 +121,22 @@ def parse_exp(texts: list[str]) -> int:
     return 0
 
 
+def parse_bait_count(texts: list[str]) -> Optional[int]:
+    """Extract an integer bait count (e.g. '86', 'x42', '1,200') from bait counter OCR."""
+    if not texts:
+        return None
+    joined = " ".join(t.strip() for t in texts if t and t.strip())
+    # Fix common single-digit OCR confusions on small bait numbers
+    normalized = joined.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    m = re.search(r"(\d[\d,\.]*)", normalized)
+    if not m:
+        return None
+    val = _to_int(m.group(1))
+    if val < 0 or val > 999999:
+        return None
+    return val
+
+
 def _to_int(raw_num: str) -> int:
     digits = re.sub(r"[^\d]", "", raw_num)
     return int(digits) if digits else 0
@@ -217,3 +233,18 @@ class FishOCRReader:
         has_caught_kw = any(_CAUGHT_KEYWORD_PATTERN.search(line) for line in name_lines)
         is_popup = (exp > 0) or has_caught_kw
         return CatchOCRResult(fish_name=fish_name, exp=exp, is_catch_popup=is_popup)
+
+    def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:
+        """Read the current bait stack count from a small cropped bait counter ROI."""
+        if bait_bgr is None or bait_bgr.size == 0:
+            return None
+        # Upscale small bait counter numbers 2x so tiny digits read crisply
+        h, w = bait_bgr.shape[:2]
+        img = bait_bgr
+        if h < 44 or w < 60:
+            img = cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+        self._ensure_engine()
+        rec_res, _ = self._engine.text_recognizer([img])
+        if not rec_res:
+            return None
+        return parse_bait_count([str(rec_res[0][0])])

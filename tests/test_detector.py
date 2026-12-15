@@ -9,8 +9,8 @@ import numpy as np
 
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
-from src.ocr_reader import parse_exp, parse_fish_name
-from src.session import SessionTracker
+from src.ocr_reader import parse_bait_count, parse_exp, parse_fish_name
+from src.session import BaitEnergyTracker, SessionTracker
 
 
 def make_synthetic_stars(lit_count: int, width: int = 250, height: int = 50) -> np.ndarray:
@@ -163,8 +163,54 @@ class TestSessionTracker(unittest.TestCase):
 
             self.assertEqual(tracker.total_exp, 70)
             summary = tracker.fish_summary()
-            self.assertEqual(summary[0], ("Lemonpeel Angelfish", 2, 55))
-            self.assertEqual(summary[1], ("Carp", 1, 15))
+            # Grouped by (fish_name, stars)
+            self.assertIn(("Lemonpeel Angelfish", 4, 1, 45), summary)
+            self.assertIn(("Lemonpeel Angelfish", 1, 1, 10), summary)
+            self.assertIn(("Carp", 2, 1, 15), summary)
+
+
+class TestBaitEnergyTracker(unittest.TestCase):
+    def test_decrements_count_energy_and_increases_ignored(self) -> None:
+        bt = BaitEnergyTracker(confirm_reads=2, max_single_drop=5)
+        # Initial baseline: 50 baits (requires 2 reads)
+        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.current_bait, 50)
+        self.assertEqual(bt.energy_used, 0)
+
+        # Single-frame OCR glitch (48) followed by 50 -> ignored!
+        self.assertEqual(bt.update(48), 0)
+        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.energy_used, 0)
+
+        # Cast 1: 50 -> 49 (confirmed on 2nd read) => +1 energy
+        self.assertEqual(bt.update(49), 0)
+        self.assertEqual(bt.update(49), 1)
+        self.assertEqual(bt.energy_used, 1)
+
+        # Bought 100 more bait: 49 -> 149 => IGNORED (energy stays 1, baseline becomes 149)
+        self.assertEqual(bt.update(149), 0)
+        self.assertEqual(bt.update(149), 0)
+        self.assertEqual(bt.current_bait, 149)
+        self.assertEqual(bt.energy_used, 1)
+
+        # Cast 2 after buying bait: 149 -> 148 => +1 energy (total 2)
+        self.assertEqual(bt.update(148), 0)
+        self.assertEqual(bt.update(148), 1)
+        self.assertEqual(bt.energy_used, 2)
+
+        # Switched to a smaller bait stack: 148 -> 20 (drop 128 > max_single_drop 5) => IGNORED!
+        self.assertEqual(bt.update(20), 0)
+        self.assertEqual(bt.update(20), 0)
+        self.assertEqual(bt.current_bait, 20)
+        self.assertEqual(bt.energy_used, 2)
+
+    def test_parse_bait_count(self) -> None:
+        self.assertEqual(parse_bait_count(["86"]), 86)
+        self.assertEqual(parse_bait_count(["x42"]), 42)
+        self.assertEqual(parse_bait_count(["1,250"]), 1250)
+        self.assertEqual(parse_bait_count(["lO"]), 10)
+        self.assertIsNone(parse_bait_count(["no digits"]))
 
 
 class TestOCRParsers(unittest.TestCase):
