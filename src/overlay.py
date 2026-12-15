@@ -1398,7 +1398,7 @@ class StarTrackerOverlay:
                                 result = None
                             else:
                                 prev_stars_sample = sample.copy()
-                                result = self.detector.detect(frame)
+                                result = self.detector.detect(frame, build_debug_mask=cal_open)
                                 effective_stars = result.stars
 
                                 if effective_stars > 0 and guard_roi is not None:
@@ -1558,7 +1558,9 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            self.root.after(40, self._schedule_ui_sync)
+            # 40ms only while Calibration live preview is open; 100ms when idle (2.5x fewer UI wakeups)
+            ui_interval_ms = 40 if self._cal_open else 100
+            self.root.after(ui_interval_ms, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
         self._stop_event.set()

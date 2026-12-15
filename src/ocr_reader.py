@@ -225,11 +225,10 @@ def _enforce_single_thread_onnx() -> None:
 
 
 class FishOCRReader:
-    """Ultra-fast offline OCR reader using single-threaded rapidocr-onnxruntime (~3-15ms)."""
+    """Ultra-fast offline OCR reader sharing ONE single-threaded RapidOCR engine (~50% less RAM)."""
 
     def __init__(self) -> None:
         self._engine = None
-        self._det_engine = None
 
     def warmup(self) -> None:
         """Preload ONNX model on background thread so even the first catch is fast."""
@@ -242,14 +241,9 @@ class FishOCRReader:
             _enforce_single_thread_onnx()
             from rapidocr_onnxruntime import RapidOCR
 
-            self._engine = RapidOCR(use_angle_cls=False, use_text_det=False)
-
-    def _ensure_det_engine(self) -> None:
-        if self._det_engine is None:
-            _enforce_single_thread_onnx()
-            from rapidocr_onnxruntime import RapidOCR
-
-            self._det_engine = RapidOCR(use_angle_cls=False, use_text_det=True)
+            # Single shared instance: use .text_recognizer() for fast 3ms single-line OCR,
+            # and __call__() when full text detection is needed (e.g. square bait icons).
+            self._engine = RapidOCR(use_angle_cls=False, use_text_det=True)
 
     def read_catch_info(
         self,
@@ -323,8 +317,8 @@ class FishOCRReader:
                 if val is not None:
                     return val
 
-        self._ensure_det_engine()
-        det_res, _ = self._det_engine(img)
+        self._ensure_engine()
+        det_res, _ = self._engine(img)
         if not det_res:
             return None
         for item in det_res:

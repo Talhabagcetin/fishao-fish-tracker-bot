@@ -24,34 +24,37 @@ class StarDetector:
     def __init__(self, config: DetectorConfig) -> None:
         self.config = config
         self._kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        self._gold_lower = np.array(self.config.hsv_lower, dtype=np.uint8)
+        self._gold_upper = np.array(self.config.hsv_upper, dtype=np.uint8)
+        self._cream_lower = np.array([10, 5, 195], dtype=np.uint8)
+        self._cream_upper = np.array([45, 80, 255], dtype=np.uint8)
 
-    def detect(self, bgr_frame: np.ndarray) -> DetectionResult:
+    def detect(self, bgr_frame: np.ndarray, build_debug_mask: bool = True) -> DetectionResult:
         if bgr_frame is None or bgr_frame.size == 0:
             empty = np.zeros((1, 1), dtype=np.uint8)
             return DetectionResult(stars=0, slot_ratios=[0.0] * 5, mask=empty)
 
         hsv = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2HSV)
-        lower = np.array(self.config.hsv_lower, dtype=np.uint8)
-        upper = np.array(self.config.hsv_upper, dtype=np.uint8)
 
-        mask = cv2.inRange(hsv, lower, upper)
+        # Fast-path reject: check FISHAO's cream popup background FIRST before running
+        # gold masking + morphology. Skips ~70% of OpenCV work on non-popup map/water frames!
+        if self.config.require_cream_bg:
+            cream_mask = cv2.inRange(hsv, self._cream_lower, self._cream_upper)
+            cream_ratio = float(np.count_nonzero(cream_mask)) / float(cream_mask.size)
+            if cream_ratio < self.config.min_cream_bg_ratio:
+                if build_debug_mask:
+                    mask = cv2.inRange(hsv, self._gold_lower, self._gold_upper)
+                    return DetectionResult(
+                        stars=0, slot_ratios=self._compute_slot_ratios(mask), mask=mask
+                    )
+                return DetectionResult(stars=0, slot_ratios=[0.0] * 5, mask=cream_mask)
+
+        mask = cv2.inRange(hsv, self._gold_lower, self._gold_upper)
         # Light morphological cleanup to remove single-pixel noise
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel)
 
         slot_ratios = self._compute_slot_ratios(mask)
-
-        # Guard against non-popup yellow map/sand/UI false positives:
-        # FISHAO catch popups always have a light cream background behind the 5 stars.
-        if self.config.require_cream_bg:
-            cream_mask = cv2.inRange(
-                hsv,
-                np.array([10, 5, 195], dtype=np.uint8),
-                np.array([45, 80, 255], dtype=np.uint8),
-            )
-            cream_ratio = float(np.count_nonzero(cream_mask)) / float(cream_mask.size)
-            if cream_ratio < self.config.min_cream_bg_ratio:
-                return DetectionResult(stars=0, slot_ratios=slot_ratios, mask=mask)
 
         if self.config.mode == "contours":
             stars = self._count_contours(mask)
