@@ -514,12 +514,12 @@ class StarTrackerOverlay:
         list_container = tk.Frame(fish_card, bg=BG_APP)
         list_container.pack(fill=tk.X)
 
-        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=10)
+        fish_scroll = tk.Scrollbar(list_container, orient=tk.VERTICAL, width=14)
         fish_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
         self.fish_listbox = tk.Listbox(
             list_container,
-            height=5,
+            height=6,
             bg=BG_APP,
             fg=TEXT_MAIN,
             selectbackground=BG_BTN_HOVER,
@@ -531,6 +531,16 @@ class StarTrackerOverlay:
         )
         self.fish_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=4, pady=2)
         fish_scroll.configure(command=self.fish_listbox.yview)
+
+        # Ensure mouse wheel scrolling works reliably over both the list and its container
+        def _on_fish_wheel(event: tk.Event) -> str:
+            step = -1 if event.delta > 0 else 1
+            self.fish_listbox.yview_scroll(step, "units")
+            return "break"
+
+        self.fish_listbox.bind("<MouseWheel>", _on_fish_wheel)
+        list_container.bind("<MouseWheel>", _on_fish_wheel)
+        fish_card.bind("<MouseWheel>", _on_fish_wheel)
 
         # ── Controls ──────────────────────────────────────────────────────────
         btn_row1 = tk.Frame(self.body, bg=BG_APP)
@@ -682,13 +692,11 @@ class StarTrackerOverlay:
                 fg=STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
             )
 
+        scroll_pos = self.fish_listbox.yview()[0]
         self.fish_listbox.delete(0, tk.END)
         self.lbl_fish_header.configure(
             text=f"YAKALANAN BALIKLAR ({len(summary)} TÜR)" if summary else "YAKALANAN BALIKLAR"
         )
-        target_height = max(5, min(len(summary), 14))
-        if int(self.fish_listbox.cget("height")) != target_height:
-            self.fish_listbox.configure(height=target_height)
 
         if not summary:
             hint = (
@@ -701,6 +709,7 @@ class StarTrackerOverlay:
             for fish_name, cnt, f_exp in summary:
                 exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
                 self.fish_listbox.insert(tk.END, f"{fish_name} x{cnt}{exp_str}")
+            self.fish_listbox.yview_moveto(scroll_pos)
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
