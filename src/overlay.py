@@ -71,6 +71,7 @@ class ModernScrollbar(tk.Canvas):
         super().__init__(
             parent,
             width=width,
+            height=1,
             bg=track_color,
             highlightthickness=0,
             bd=0,
