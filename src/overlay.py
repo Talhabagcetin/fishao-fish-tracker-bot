@@ -325,15 +325,15 @@ class PricesWindow:
         self.win.configure(bg=BG_APP)
         self.win.attributes("-topmost", True)
         self.win.attributes("-alpha", self.config.overlay_alpha)
-        self.win.minsize(430, 340)
+        self.win.minsize(510, 340)
 
         # Position neatly beside the main overlay
         try:
             px = parent.winfo_x() + parent.winfo_width() + 10
             py = parent.winfo_y()
-            self.win.geometry(f"460x420+{px}+{py}")
+            self.win.geometry(f"530x420+{px}+{py}")
         except Exception:
-            self.win.geometry("460x420+380+80")
+            self.win.geometry("530x420+380+80")
 
         # 3-card totals row
         totals = tk.Frame(self.win, bg=BG_APP)
@@ -477,6 +477,7 @@ class PricesWindow:
             f"{'★':<2} "
             f"{tr(lang, 'price_col_qty'):<4} "
             f"{tr(lang, 'price_col_now'):>6} "
+            f"{tr(lang, 'price_col_total'):>7} "
             f"{tr(lang, 'price_col_range'):>8}"
         )
         self.lbl_header.configure(text=header_txt)
@@ -490,19 +491,21 @@ class PricesWindow:
                 p_info = price_service.get_price(fish_name)
                 if p_info is not None and p_info.current > 0:
                     cur_s = f"{p_info.current}FB"
+                    tot_s = f"{p_info.current * cnt}FB"
                     rng_s = f"{p_info.price_min}-{p_info.price_max}" if p_info.price_max > 0 else "-"
                 else:
                     cur_s = "-"
+                    tot_s = "-"
                     rng_s = "-"
-                row_txt = f"{fish_name:<{name_w}} {stars}★ x{cnt:<3} {cur_s:>6} {rng_s:>8}"
+                row_txt = f"{fish_name:<{name_w}} {stars}★ x{cnt:<3} {cur_s:>6} {tot_s:>7} {rng_s:>8}"
                 self.listbox.insert(tk.END, row_txt)
                 tier_color = STAR_TIER_COLORS.get(stars, TEXT_MAIN)
                 self.listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.listbox.yview_moveto(scroll_pos)
 
         # Gently widen window if a very long fish name needs extra horizontal space
-        needed_chars = name_w + 25
-        desired_w = max(460, needed_chars * 8 + 44)
+        needed_chars = name_w + 33
+        desired_w = max(530, needed_chars * 8 + 44)
         if self.win.winfo_width() < desired_w:
             h = max(420, self.win.winfo_height())
             self.win.geometry(f"{desired_w}x{h}")
