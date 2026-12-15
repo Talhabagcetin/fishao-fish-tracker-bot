@@ -174,8 +174,8 @@ class TestOCRParsers(unittest.TestCase):
             "Lemonpeel Angelfish",
         )
         self.assertEqual(parse_fish_name(["Red", "Snapper CAUGHT"]), "Red Snapper")
-        # Leading OCR noise from popup border/sparkle artifacts
-        self.assertEqual(parse_fish_name(["+Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
+        # Leading OCR noise from popup border/sparkle artifacts (+ FishDex typo snap!)
+        self.assertEqual(parse_fish_name(["+Red-stiped Goby CAUGHT!"]), "Red-striped Goby")
         self.assertEqual(
             parse_fish_name(["1sLemonpeel Angelfish CAUGHT!"]),
             "Lemonpeel Angelfish",
@@ -184,7 +184,7 @@ class TestOCRParsers(unittest.TestCase):
             parse_fish_name(["t* Blue-Green Chromis CAUGHT!"]),
             "Blue-Green Chromis",
         )
-        self.assertEqual(parse_fish_name(["t*Red-stiped Goby CAUGHT!"]), "Red-stiped Goby")
+        self.assertEqual(parse_fish_name(["t*Red-stiped Goby CAUGHT!"]), "Red-striped Goby")
         # Glued CAUGHT, trailing junk after CAUGHT, missing word space, or OCR typos in CAUGHT
         self.assertEqual(parse_fish_name(["CarpCAUGHT!"]), "Carp")
         self.assertEqual(parse_fish_name(["Red-striped Goby CAUGHT! x"]), "Red-striped Goby")
