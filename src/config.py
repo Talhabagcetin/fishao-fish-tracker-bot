@@ -69,6 +69,9 @@ class AppConfig:
     bait_roi: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     language: str = "tr"
+    selected_rod_id: int = 1
+    selected_bait_id: int = 1
+    selected_energy_id: str = "free"
     overlay_alpha: float = 0.92
     overlay_x: int = 40
     overlay_y: int = 40
@@ -87,7 +90,7 @@ class AppConfig:
     def get_exp_roi(self) -> Optional[ROI]:
         if self.popup_roi is None:
             return None
-        return self.popup_roi.sub_roi(0.66, 0.85, 0.98, 0.99)
+        return self.popup_roi.sub_roi(0.65, 0.80, 0.99, 0.99)
 
     def get_popup_guard_roi(self) -> Optional[ROI]:
         """Green 'VIEW IN FISHDEX' button region used to confirm the catch popup is actually open."""
@@ -131,6 +134,9 @@ class AppConfig:
             bait_roi=bait_roi,
             detector=detector,
             language=str(raw.get("language", "tr")),
+            selected_rod_id=int(raw.get("selected_rod_id", 1)),
+            selected_bait_id=int(raw.get("selected_bait_id", 1)),
+            selected_energy_id=str(raw.get("selected_energy_id", "free")),
             overlay_alpha=float(raw.get("overlay_alpha", 0.92)),
             overlay_x=int(raw.get("overlay_x", 40)),
             overlay_y=int(raw.get("overlay_y", 40)),

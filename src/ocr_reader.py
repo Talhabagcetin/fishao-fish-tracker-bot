@@ -73,8 +73,8 @@ def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
         return _FISHDEX_BY_LOWER[matches[0]]
     return name
 
-# Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp"
-_EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp)\b", re.IGNORECASE)
+# Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp", and minor OCR typos ("10 eyp", "10 ep", "10 ex")
+_EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp|eyp|ekp|ep|ex)\b", re.IGNORECASE)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
 # Matches English "CAUGHT!" / OCR typos and Turkish "YAKALANDI!" / "AKALANDI" + trailing junk
 _CAUGHT_SUFFIX_PATTERN = re.compile(
@@ -138,12 +138,13 @@ def parse_exp(texts: list[str]) -> int:
     if m:
         return _to_int(m.group(1))
 
-    # 2. Fallback: if "gained" is present and another line is a standalone number (no "cm")
-    if any("gain" in line.lower() for line in filtered):
-        for line in filtered:
-            dm = _DIGITS_ONLY_PATTERN.match(line)
-            if dm:
-                return _to_int(dm.group(1))
+    # 2. Fallback: standalone integer in the isolated bottom-right EXP crop (no "cm")
+    for line in filtered:
+        dm = _DIGITS_ONLY_PATTERN.match(line)
+        if dm:
+            val = _to_int(dm.group(1))
+            if 0 < val <= 50000:
+                return val
 
     return 0
 
@@ -287,6 +288,15 @@ class FishOCRReader:
 
         fish_name = parse_fish_name(name_lines)
         exp = parse_exp(exp_lines)
+
+        # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
+        # run text detection on the tiny EXP crop so EXP is never dropped.
+        if exp == 0 and exp_bgr is not None and exp_bgr.size > 0:
+            det_res, _ = self._engine(exp_bgr)
+            if det_res:
+                det_lines = [str(item[1]) for item in det_res if len(item) >= 2 and item[1]]
+                exp = parse_exp(det_lines)
+
         has_caught_kw = any(_CAUGHT_KEYWORD_PATTERN.search(line) for line in name_lines)
         is_popup = (exp > 0) or has_caught_kw
         official_stars = get_official_star_rating(fish_name)

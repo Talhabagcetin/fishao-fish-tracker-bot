@@ -4,7 +4,7 @@ import queue
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 from typing import Optional
 
 import cv2
@@ -20,6 +20,7 @@ from .detector import (
     TrackerState,
     is_fishdex_button_visible,
 )
+from .gear import GearCatalog
 from .i18n import tr
 from .ocr_reader import FishOCRReader
 from .prices import FishPriceService
@@ -316,24 +317,62 @@ class CalibrationWindow:
 
 
 class PricesWindow:
-    """Separate pop-out window showing full untruncated fish names with live/min/max prices."""
+    """Separate pop-out window showing full untruncated fish names, live/min/max prices, and cost/net profit."""
 
-    def __init__(self, parent: tk.Misc, config: AppConfig, on_refresh) -> None:
+    def __init__(
+        self,
+        parent: tk.Misc,
+        config: AppConfig,
+        gear_catalog: GearCatalog,
+        on_refresh,
+        on_gear_change,
+    ) -> None:
         self.config = config
+        self.gear = gear_catalog
         self.on_refresh = on_refresh
+        self.on_gear_change = on_gear_change
+        self._last_lang: Optional[str] = None
+        self._rod_label_to_id: dict[str, int] = {}
+        self._bait_label_to_id: dict[str, int] = {}
+        self._energy_label_to_id: dict[str, str] = {}
+
         self.win = tk.Toplevel(parent)
         self.win.configure(bg=BG_APP)
         self.win.attributes("-topmost", True)
         self.win.attributes("-alpha", self.config.overlay_alpha)
-        self.win.minsize(510, 340)
+        self.win.minsize(520, 470)
+
+        # Dark Combobox styling
+        style = ttk.Style(self.win)
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure(
+            "Dark.TCombobox",
+            fieldbackground=BG_APP,
+            background=BG_BTN,
+            foreground=TEXT_MAIN,
+            arrowcolor=TEXT_MAIN,
+            bordercolor=BORDER,
+            lightcolor=BORDER,
+            darkcolor=BORDER,
+        )
+        style.map(
+            "Dark.TCombobox",
+            fieldbackground=[("readonly", BG_APP)],
+            foreground=[("readonly", TEXT_MAIN)],
+            selectbackground=[("readonly", BG_BTN_HOVER)],
+            selectforeground=[("readonly", TEXT_MAIN)],
+        )
 
         # Position neatly beside the main overlay
         try:
             px = parent.winfo_x() + parent.winfo_width() + 10
             py = parent.winfo_y()
-            self.win.geometry(f"530x420+{px}+{py}")
+            self.win.geometry(f"540x540+{px}+{py}")
         except Exception:
-            self.win.geometry("530x420+380+80")
+            self.win.geometry("540x540+380+80")
 
         # 3-card totals row
         totals = tk.Frame(self.win, bg=BG_APP)
@@ -345,6 +384,48 @@ class PricesWindow:
         self._title_cur, self.lbl_cur = self._make_card(totals, 0, GOLD)
         self._title_min, self.lbl_min = self._make_card(totals, 1, TEXT_MUTED)
         self._title_max, self.lbl_max = self._make_card(totals, 2, GREEN)
+
+        # Cost Per Cast & Net Profit Card
+        cost_card = tk.Frame(
+            self.win,
+            bg=BG_CARD,
+            padx=10,
+            pady=8,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        cost_card.pack(fill=tk.X, padx=12, pady=(0, 8))
+
+        self.lbl_cost_heading = tk.Label(
+            cost_card, text="", bg=BG_CARD, fg=TEXT_MUTED, font=("Segoe UI", 7, "bold"), anchor="w"
+        )
+        self.lbl_cost_heading.pack(fill=tk.X, pady=(0, 4))
+
+        selectors = tk.Frame(cost_card, bg=BG_CARD)
+        selectors.pack(fill=tk.X, pady=(0, 6))
+        selectors.columnconfigure(1, weight=1)
+
+        self.lbl_rod_t, self.cb_rod = self._make_combo_row(selectors, 0, self._on_combo_selected)
+        self.lbl_bait_t, self.cb_bait = self._make_combo_row(selectors, 1, self._on_combo_selected)
+        self.lbl_energy_t, self.cb_energy = self._make_combo_row(selectors, 2, self._on_combo_selected)
+
+        cost_summary = tk.Frame(cost_card, bg=BG_CARD_ALT, padx=8, pady=5)
+        cost_summary.pack(fill=tk.X)
+
+        self.lbl_cost_per_cast = tk.Label(
+            cost_summary, text="", bg=BG_CARD_ALT, fg=ORANGE, font=("Consolas", 8, "bold"), anchor="w"
+        )
+        self.lbl_cost_per_cast.pack(side=tk.LEFT)
+
+        self.lbl_net_profit = tk.Label(
+            cost_summary, text="", bg=BG_CARD_ALT, fg=GREEN, font=("Consolas", 9, "bold"), anchor="e"
+        )
+        self.lbl_net_profit.pack(side=tk.RIGHT)
+
+        self.lbl_cost_total = tk.Label(
+            cost_card, text="", bg=BG_CARD, fg=TEXT_MUTED, font=("Consolas", 8), anchor="w"
+        )
+        self.lbl_cost_total.pack(fill=tk.X, pady=(4, 0))
 
         # Table card
         card = tk.Frame(
@@ -440,6 +521,81 @@ class PricesWindow:
         v_lbl.pack(fill=tk.X)
         return t_lbl, v_lbl
 
+    def _make_combo_row(self, parent: tk.Frame, row: int, on_select) -> tuple[tk.Label, ttk.Combobox]:
+        lbl = tk.Label(
+            parent,
+            text="",
+            width=8,
+            bg=BG_CARD,
+            fg=TEXT_MUTED,
+            font=("Segoe UI", 8, "bold"),
+            anchor="w",
+        )
+        lbl.grid(row=row, column=0, sticky="w", pady=2)
+        cb = ttk.Combobox(parent, state="readonly", style="Dark.TCombobox", font=("Segoe UI", 8))
+        cb.grid(row=row, column=1, sticky="ew", padx=(6, 0), pady=2)
+        cb.bind("<<ComboboxSelected>>", lambda _e: on_select())
+        return lbl, cb
+
+    def _populate_combos(self, lang: str) -> None:
+        self._rod_label_to_id.clear()
+        rod_vals = []
+        sel_rod_txt = ""
+        for item in self.gear.rods:
+            txt = item.display_name(lang)
+            self._rod_label_to_id[txt] = int(item.item_id)
+            rod_vals.append(txt)
+            if int(item.item_id) == self.config.selected_rod_id:
+                sel_rod_txt = txt
+        self.cb_rod.configure(values=rod_vals)
+        if sel_rod_txt:
+            self.cb_rod.set(sel_rod_txt)
+        elif rod_vals:
+            self.cb_rod.set(rod_vals[0])
+
+        self._bait_label_to_id.clear()
+        bait_vals = []
+        sel_bait_txt = ""
+        for item in self.gear.baits:
+            txt = item.display_name(lang)
+            self._bait_label_to_id[txt] = int(item.item_id)
+            bait_vals.append(txt)
+            if int(item.item_id) == self.config.selected_bait_id:
+                sel_bait_txt = txt
+        self.cb_bait.configure(values=bait_vals)
+        if sel_bait_txt:
+            self.cb_bait.set(sel_bait_txt)
+        elif bait_vals:
+            self.cb_bait.set(bait_vals[0])
+
+        self._energy_label_to_id.clear()
+        energy_vals = []
+        sel_energy_txt = ""
+        for item in self.gear.energy_packs:
+            txt = item.display_name(lang)
+            self._energy_label_to_id[txt] = str(item.item_id)
+            energy_vals.append(txt)
+            if str(item.item_id) == self.config.selected_energy_id:
+                sel_energy_txt = txt
+        self.cb_energy.configure(values=energy_vals)
+        if sel_energy_txt:
+            self.cb_energy.set(sel_energy_txt)
+        elif energy_vals:
+            self.cb_energy.set(energy_vals[0])
+
+    def _on_combo_selected(self) -> None:
+        rod_id = self._rod_label_to_id.get(self.cb_rod.get())
+        bait_id = self._bait_label_to_id.get(self.cb_bait.get())
+        energy_id = self._energy_label_to_id.get(self.cb_energy.get())
+        if rod_id is not None:
+            self.config.selected_rod_id = rod_id
+        if bait_id is not None:
+            self.config.selected_bait_id = bait_id
+        if energy_id is not None:
+            self.config.selected_energy_id = energy_id
+        self.config.save()
+        self.on_gear_change()
+
     def is_open(self) -> bool:
         return bool(self.win.winfo_exists())
 
@@ -450,15 +606,41 @@ class PricesWindow:
         val_cur: int,
         val_min: int,
         val_max: int,
+        casts: int,
     ) -> None:
         if not self.is_open():
             return
         lang = self.config.language
+        if self._last_lang != lang:
+            self._last_lang = lang
+            self._populate_combos(lang)
+
         self.win.title(tr(lang, "prices_win_title"))
         self._title_cur.configure(text=tr(lang, "price_total_cur"))
         self._title_min.configure(text=tr(lang, "price_total_min"))
         self._title_max.configure(text=tr(lang, "price_total_max"))
+        self.lbl_cost_heading.configure(text=tr(lang, "cost_heading"))
+        self.lbl_rod_t.configure(text=tr(lang, "cost_rod"))
+        self.lbl_bait_t.configure(text=tr(lang, "cost_bait"))
+        self.lbl_energy_t.configure(text=tr(lang, "cost_energy"))
         self.btn_refresh.configure(text=tr(lang, "price_refresh"))
+
+        profit = self.gear.session_profit(
+            total_value_fb=val_cur,
+            casts=casts,
+            rod_id=self.config.selected_rod_id,
+            bait_id=self.config.selected_bait_id,
+            energy_id=self.config.selected_energy_id,
+        )
+        self.lbl_cost_per_cast.configure(text=tr(lang, "cost_per_cast", val=profit.cost_per_cast))
+        self.lbl_cost_total.configure(
+            text=tr(lang, "cost_total", casts=profit.casts, val=profit.total_cost_fb)
+        )
+        sign = "+" if profit.net_profit_fb >= 0 else ""
+        self.lbl_net_profit.configure(
+            text=tr(lang, "cost_net", sign=sign, val=profit.net_profit_fb),
+            fg=GREEN if profit.net_profit_fb >= 0 else RED,
+        )
 
         cur_fmt = f"{val_cur:,}".replace(",", ".")
         min_fmt = f"{val_min:,}".replace(",", ".")
@@ -519,6 +701,7 @@ class StarTrackerOverlay:
         self.config = AppConfig.load()
         self.session = SessionTracker(self.config.sessions_dir)
         self.price_service = FishPriceService()
+        self.gear_catalog = GearCatalog()
         self.detector = StarDetector(self.config.detector)
         self.state_machine = CatchStateMachine(
             settle_seconds=self.config.detector.settle_seconds,
@@ -1049,7 +1232,9 @@ class StarTrackerOverlay:
         self._prices_win = PricesWindow(
             self.root,
             self.config,
+            self.gear_catalog,
             on_refresh=self._manual_refresh_prices,
+            on_gear_change=self._refresh_stats,
         )
         self._refresh_stats()
 
@@ -1102,7 +1287,19 @@ class StarTrackerOverlay:
         self.lbl_exp_per_cast.configure(text=f"{exp_cast:.1f}")
         self.lbl_energy.configure(text=tr(lang, "energy_label", n=energy_used))
         val_cur_fmt = f"{val_cur:,}".replace(",", ".")
-        self.lbl_value.configure(text=tr(lang, "value_label", cur=val_cur_fmt))
+        casts = energy_used if energy_used > 0 else total
+        profit = self.gear_catalog.session_profit(
+            total_value_fb=val_cur,
+            casts=casts,
+            rod_id=self.config.selected_rod_id,
+            bait_id=self.config.selected_bait_id,
+            energy_id=self.config.selected_energy_id,
+        )
+        val_text = tr(lang, "value_label", cur=val_cur_fmt)
+        if profit.cost_per_cast > 0 and casts > 0:
+            sign = "+" if profit.net_profit_fb >= 0 else ""
+            val_text += tr(lang, "value_net_suffix", sign=sign, val=profit.net_profit_fb)
+        self.lbl_value.configure(text=val_text)
         if self.config.bait_roi is None:
             self.lbl_bait.configure(text=tr(lang, "bait_unset"), fg=TEXT_DIM)
         elif current_bait is None:
@@ -1158,7 +1355,9 @@ class StarTrackerOverlay:
 
         # Keep pop-out PricesWindow synced live if it's open
         if self._prices_win is not None and self._prices_win.is_open():
-            self._prices_win.update_view(summary, self.price_service, val_cur, val_min, val_max)
+            self._prices_win.update_view(
+                summary, self.price_service, val_cur, val_min, val_max, casts
+            )
 
         if self.config.roi is None:
             self.lbl_status_dot.configure(fg=AMBER)
@@ -1414,8 +1613,8 @@ class StarTrackerOverlay:
                                 and name_roi is not None
                                 and exp_roi is not None
                             ):
-                                pending_name_frame = capturer.grab_bgr(name_roi)
-                                pending_exp_frame = capturer.grab_bgr(exp_roi)
+                                pending_name_frame = capturer.grab_bgr(name_roi).copy()
+                                pending_exp_frame = capturer.grab_bgr(exp_roi).copy()
 
                             if is_running:
                                 confirmed = self.state_machine.update(effective_stars)

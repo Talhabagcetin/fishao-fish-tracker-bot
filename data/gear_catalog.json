@@ -1,0 +1,600 @@
+{
+  "rods": [
+    {
+      "id": 1,
+      "name": "Bamboo rod",
+      "name_tr": "Bambu olta",
+      "uses": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 2,
+      "name": "Simple rod",
+      "name_tr": "Sade olta",
+      "uses": 100,
+      "price_fb": 99,
+      "cost_per_cast": 0.99
+    },
+    {
+      "id": 3,
+      "name": "Big rod",
+      "name_tr": "Büyük olta",
+      "uses": 100,
+      "price_fb": 500,
+      "cost_per_cast": 5.0
+    },
+    {
+      "id": 4,
+      "name": "Power rod",
+      "name_tr": "Güç oltası",
+      "uses": 150,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 5,
+      "name": "Quality rod",
+      "name_tr": "Kaliteli olta",
+      "uses": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 6,
+      "name": "Bronze rod",
+      "name_tr": "Bronz olta",
+      "uses": 125,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 7,
+      "name": "Silver rod",
+      "name_tr": "Gümüş olta",
+      "uses": 250,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 8,
+      "name": "Golden rod",
+      "name_tr": "Altın olta",
+      "uses": 375,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 9,
+      "name": "Glowing rod",
+      "name_tr": "Işın oltası",
+      "uses": 1000,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 10,
+      "name": "FISHAO rod",
+      "name_tr": "FISHAO olta",
+      "uses": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 11,
+      "name": "Pink neon rod",
+      "name_tr": "Pembe neon olta",
+      "uses": 150,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 12,
+      "name": "Rainbow rod",
+      "name_tr": "Gökkuşağı oltası",
+      "uses": 500,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 13,
+      "name": "Steel rod",
+      "name_tr": "Çelik olta",
+      "uses": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 14,
+      "name": "Oar Rod",
+      "name_tr": "Kürek Oltası",
+      "uses": 10000,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 15,
+      "name": "Banana Rod",
+      "name_tr": "Muz Oltası",
+      "uses": 1000,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 16,
+      "name": "Expert Rod",
+      "name_tr": "Uzman Oltası",
+      "uses": 20000,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    }
+  ],
+  "baits": [
+    {
+      "id": 1,
+      "name": "Hook",
+      "name_tr": "İğne",
+      "casts": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 2,
+      "name": "Cherry",
+      "name_tr": "Kiraz",
+      "casts": 40,
+      "price_fb": 79,
+      "cost_per_cast": 1.975
+    },
+    {
+      "id": 3,
+      "name": "Dough",
+      "name_tr": "Hamur",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 4,
+      "name": "Grasshoppers",
+      "name_tr": "Çekirge",
+      "casts": 40,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 5,
+      "name": "Fish",
+      "name_tr": "Balık",
+      "casts": 15,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 6,
+      "name": "Vegetabball",
+      "name_tr": "Sebze topu",
+      "casts": 40,
+      "price_fb": 89,
+      "cost_per_cast": 2.225
+    },
+    {
+      "id": 7,
+      "name": "Corn",
+      "name_tr": "Mısır",
+      "casts": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 8,
+      "name": "Maggots",
+      "name_tr": "Kurtçuk",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 9,
+      "name": "Mealworms",
+      "name_tr": "Un kurdu",
+      "casts": 40,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 10,
+      "name": "Worms",
+      "name_tr": "Solucan",
+      "casts": 20,
+      "price_fb": 150,
+      "cost_per_cast": 7.5
+    },
+    {
+      "id": 11,
+      "name": "Meat",
+      "name_tr": "Et",
+      "casts": 10,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 12,
+      "name": "Shad",
+      "name_tr": "Tirsi balığı",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 13,
+      "name": "Shad",
+      "name_tr": "Tirsi balığı",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 14,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 15,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 16,
+      "name": "Twister",
+      "name_tr": "Fırdöndü",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 17,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 175,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 18,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 125,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 19,
+      "name": "Spinner",
+      "name_tr": "Zoka",
+      "casts": 75,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 20,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 150,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 21,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 22,
+      "name": "Streamer",
+      "name_tr": "Şerit",
+      "casts": 25,
+      "price_fb": 150,
+      "cost_per_cast": 6.0
+    },
+    {
+      "id": 23,
+      "name": "Spinner",
+      "name_tr": "Zoka",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 24,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 25,
+      "name": "Twister",
+      "name_tr": "Fırdöndü",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 26,
+      "name": "Spinner",
+      "name_tr": "Zoka",
+      "casts": 125,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 27,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 125,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 28,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 250,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 29,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 150,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 30,
+      "name": "Shad",
+      "name_tr": "Tirsi balığı",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 31,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 32,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 125,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 33,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 34,
+      "name": "Shad",
+      "name_tr": "Tirsi balığı",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 35,
+      "name": "Shad",
+      "name_tr": "Tirsi balığı",
+      "casts": 75,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 36,
+      "name": "Spinner",
+      "name_tr": "Zoka",
+      "casts": 75,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 37,
+      "name": "Twister",
+      "name_tr": "Fırdöndü",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 38,
+      "name": "Spoon",
+      "name_tr": "Kaşık",
+      "casts": 75,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 39,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 200,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 40,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 500,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 41,
+      "name": "Plug",
+      "name_tr": "Sahte yem",
+      "casts": 50,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 42,
+      "name": "Spoon",
+      "name_tr": "Kaşık",
+      "casts": 100,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 43,
+      "name": "Spoon",
+      "name_tr": "Kaşık",
+      "casts": 500,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 44,
+      "name": "Shark Lure",
+      "name_tr": "Köpekbalığı Yemi",
+      "casts": 25,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 45,
+      "name": "Prehistoric Bait",
+      "name_tr": "Tarih Öncesi Yem",
+      "casts": 25,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 46,
+      "name": "Pelican Lure",
+      "name_tr": "Pelikan Yemi",
+      "casts": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 47,
+      "name": "Monkfish Lure",
+      "name_tr": "Fener Balığı Yemi",
+      "casts": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 48,
+      "name": "Star Lure",
+      "name_tr": "Yıldız Yemi",
+      "casts": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 49,
+      "name": "Tuna Lure",
+      "name_tr": "Ton Balığı Yemi",
+      "casts": 20,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 50,
+      "name": "Marlin Lure",
+      "name_tr": "Kılıç Balığı Yemi",
+      "casts": 20,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 51,
+      "name": "Barracuda Lure",
+      "name_tr": "Barakuda Yemi",
+      "casts": 20,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": 52,
+      "name": "Monster Bait",
+      "name_tr": "Canavar Yemi",
+      "casts": 20,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    }
+  ],
+  "energy_packs": [
+    {
+      "id": "free",
+      "name": "Free Energy (0 FB)",
+      "name_tr": "Bedava Enerji (0 FB)",
+      "energy": 0,
+      "price_fb": 0,
+      "cost_per_cast": 0.0
+    },
+    {
+      "id": "e5",
+      "name": "5 Energy (35 FB)",
+      "name_tr": "5 Enerji (35 FB)",
+      "energy": 5,
+      "price_fb": 35,
+      "cost_per_cast": 7.0
+    },
+    {
+      "id": "e15",
+      "name": "15 Energy (100 FB)",
+      "name_tr": "15 Enerji (100 FB)",
+      "energy": 15,
+      "price_fb": 100,
+      "cost_per_cast": 6.6667
+    },
+    {
+      "id": "e30",
+      "name": "30 Energy (185 FB)",
+      "name_tr": "30 Enerji (185 FB)",
+      "energy": 30,
+      "price_fb": 185,
+      "cost_per_cast": 6.1667
+    },
+    {
+      "id": "e60",
+      "name": "60 Energy (340 FB)",
+      "name_tr": "60 Enerji (340 FB)",
+      "energy": 60,
+      "price_fb": 340,
+      "cost_per_cast": 5.6667
+    },
+    {
+      "id": "e100",
+      "name": "100 Energy (525 FB)",
+      "name_tr": "100 Enerji (525 FB)",
+      "energy": 100,
+      "price_fb": 525,
+      "cost_per_cast": 5.25
+    }
+  ]
+}

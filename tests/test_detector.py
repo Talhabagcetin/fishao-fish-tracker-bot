@@ -9,6 +9,7 @@ import numpy as np
 
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
+from src.gear import GearCatalog
 from src.ocr_reader import get_official_star_rating, parse_bait_count, parse_exp, parse_fish_name
 from src.prices import FishPriceService, current_market_cycle_key
 from src.session import BaitEnergyTracker, SessionTracker
@@ -273,6 +274,27 @@ class TestOCRParsers(unittest.TestCase):
         self.assertEqual(parse_exp(["9 cm", "You've gained", "25 exp"]), 25)
         self.assertEqual(parse_exp(["9 cm"]), 0)
         self.assertEqual(parse_exp(["1,250 EXP"]), 1250)
+        # Standalone number in isolated EXP crop & OCR typos in "exp"
+        self.assertEqual(parse_exp(["42"]), 42)
+        self.assertEqual(parse_exp(["18 eyp"]), 18)
+
+
+class TestGearCatalog(unittest.TestCase):
+    def test_cost_per_cast_and_net_profit(self) -> None:
+        catalog = GearCatalog()
+        self.assertGreaterEqual(len(catalog.rods), 10)
+        self.assertGreaterEqual(len(catalog.baits), 30)
+        self.assertEqual(len(catalog.energy_packs), 6)
+
+        # Simple rod (99/100 = 0.99) + Cherry (79/40 = 1.975) + 100 Energy (525/100 = 5.25) = 8.215 FB/cast
+        bd = catalog.cost_breakdown(rod_id=2, bait_id=2, energy_id="e100")
+        self.assertAlmostEqual(bd.per_cast, 0.99 + 1.975 + 5.25, places=3)
+
+        profit = catalog.session_profit(
+            total_value_fb=200, casts=10, rod_id=2, bait_id=2, energy_id="e100"
+        )
+        self.assertAlmostEqual(profit.total_cost_fb, 82.15, places=2)
+        self.assertAlmostEqual(profit.net_profit_fb, 117.85, places=2)
 
 
 class TestFishPriceService(unittest.TestCase):
