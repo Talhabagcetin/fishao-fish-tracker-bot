@@ -100,7 +100,10 @@ _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-zÇĞİÖŞÜçğıöşü]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
 _LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü])")
-_SHINY_PREFIX_PATTERN = re.compile(r"^(?:sh[i1l]n[yv]|parlak)\s+", re.IGNORECASE)
+_SHINY_PREFIX_PATTERN = re.compile(
+    r"^(?:sh[i1l]n+[yv]|parlak)(?:[\s\-:!]+|(?=[A-ZÇĞİÖŞÜa-zçğıöşü]))",
+    re.IGNORECASE,
+)
 _MISSING_SPACE_PATTERN = re.compile(r"([a-zçğıöşü])([A-ZÇĞİÖŞÜ])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
@@ -117,8 +120,10 @@ def parse_fish_name_and_shiny(texts: list[str]) -> tuple[str, bool]:
     cleaned = _MISSING_SPACE_PATTERN.sub(r"\1 \2", cleaned)
     cleaned = cleaned.strip(" -:!|+*")
 
+    _load_fishdex()
     is_shiny = False
-    if _SHINY_PREFIX_PATTERN.match(cleaned):
+    # Don't strip 'Parlak' if the full name is itself an exact regular TR fish (e.g. 'Parlak Hani Balığı')
+    if cleaned.lower() not in _FISHDEX_BY_LOWER and _SHINY_PREFIX_PATTERN.match(cleaned):
         is_shiny = True
         cleaned = _SHINY_PREFIX_PATTERN.sub("", cleaned).strip(" -:!|+*")
 

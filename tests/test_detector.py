@@ -291,12 +291,24 @@ class TestOCRParsers(unittest.TestCase):
 
     def test_shiny_fish_detection_and_3x_value(self) -> None:
         self.assertEqual(
+            parse_fish_name_and_shiny(["SHINY bluegill CAUGHT!"]),
+            ("Bluegill", True),
+        )
+        self.assertEqual(
+            parse_fish_name_and_shiny(["SHINYBluegill CAUGHT!"]),
+            ("Bluegill", True),
+        )
+        self.assertEqual(
             parse_fish_name_and_shiny(["Shiny Lemonpeel Angelfish CAUGHT!"]),
             ("Lemonpeel Angelfish", True),
         )
         self.assertEqual(
             parse_fish_name_and_shiny(["Parlak Pirana Balığı YAKALANDI!"]),
             ("Pirana Balığı", True),
+        )
+        self.assertEqual(
+            parse_fish_name_and_shiny(["Parlak Hani Balığı YAKALANDI!"]),
+            ("Parlak Hani Balığı", False),
         )
         self.assertEqual(
             parse_fish_name_and_shiny(["Piranha CAUGHT!"]),
