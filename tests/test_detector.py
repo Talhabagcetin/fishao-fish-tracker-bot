@@ -282,8 +282,9 @@ class TestOCRParsers(unittest.TestCase):
 class TestGearCatalog(unittest.TestCase):
     def test_cost_per_cast_and_net_profit(self) -> None:
         catalog = GearCatalog()
-        self.assertGreaterEqual(len(catalog.rods), 10)
-        self.assertGreaterEqual(len(catalog.baits), 30)
+        # Only FB-purchasable rods/baits + free starter (Bamboo rod / Hook)
+        self.assertTrue(all(r.price_fb > 0 or r.item_id == 1 for r in catalog.rods))
+        self.assertTrue(all(b.price_fb > 0 or b.item_id == 1 for b in catalog.baits))
         self.assertEqual(len(catalog.energy_packs), 6)
 
         # Simple rod (99/100 = 0.99) + Cherry (79/40 = 1.975) + 100 Energy (525/100 = 5.25) = 8.215 FB/cast

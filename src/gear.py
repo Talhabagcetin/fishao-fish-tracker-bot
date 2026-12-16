@@ -66,28 +66,38 @@ class GearCatalog:
             return
 
         for r in raw.get("rods", []):
+            fb = int(r.get("price_fb") or 0)
+            rid = int(r["id"])
+            # Keep only FB-purchasable rods (+ free Bamboo rod id=1)
+            if fb <= 0 and rid != 1:
+                continue
             item = GearItem(
-                item_id=int(r["id"]),
+                item_id=rid,
                 name=str(r.get("name", "")),
                 name_tr=str(r.get("name_tr", "")),
-                price_fb=int(r.get("price_fb") or 0),
+                price_fb=fb,
                 uses=int(r.get("uses") or 0),
                 cost_per_cast=float(r.get("cost_per_cast") or 0.0),
             )
             self.rods.append(item)
-            self._rods_by_id[int(item.item_id)] = item
+            self._rods_by_id[rid] = item
 
         for b in raw.get("baits", []):
+            fb = int(b.get("price_fb") or 0)
+            bid = int(b["id"])
+            # Keep only FB-purchasable baits (+ free Hook id=1)
+            if fb <= 0 and bid != 1:
+                continue
             item = GearItem(
-                item_id=int(b["id"]),
+                item_id=bid,
                 name=str(b.get("name", "")),
                 name_tr=str(b.get("name_tr", "")),
-                price_fb=int(b.get("price_fb") or 0),
+                price_fb=fb,
                 uses=int(b.get("casts") or 0),
                 cost_per_cast=float(b.get("cost_per_cast") or 0.0),
             )
             self.baits.append(item)
-            self._baits_by_id[int(item.item_id)] = item
+            self._baits_by_id[bid] = item
 
         for e in raw.get("energy_packs", []):
             item = GearItem(
