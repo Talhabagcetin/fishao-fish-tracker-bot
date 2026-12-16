@@ -412,20 +412,28 @@ class PricesWindow:
         cost_summary = tk.Frame(cost_card, bg=BG_CARD_ALT, padx=8, pady=5)
         cost_summary.pack(fill=tk.X)
 
+        cost_top = tk.Frame(cost_summary, bg=BG_CARD_ALT)
+        cost_top.pack(fill=tk.X)
+
         self.lbl_cost_per_cast = tk.Label(
-            cost_summary, text="", bg=BG_CARD_ALT, fg=ORANGE, font=("Consolas", 8, "bold"), anchor="w"
+            cost_top, text="", bg=BG_CARD_ALT, fg=ORANGE, font=("Consolas", 8, "bold"), anchor="w"
         )
         self.lbl_cost_per_cast.pack(side=tk.LEFT)
 
-        self.lbl_net_profit = tk.Label(
-            cost_summary, text="", bg=BG_CARD_ALT, fg=GREEN, font=("Consolas", 9, "bold"), anchor="e"
-        )
-        self.lbl_net_profit.pack(side=tk.RIGHT)
-
         self.lbl_cost_total = tk.Label(
-            cost_card, text="", bg=BG_CARD, fg=TEXT_MUTED, font=("Consolas", 8), anchor="w"
+            cost_top, text="", bg=BG_CARD_ALT, fg=TEXT_MUTED, font=("Consolas", 8), anchor="e"
         )
-        self.lbl_cost_total.pack(fill=tk.X, pady=(4, 0))
+        self.lbl_cost_total.pack(side=tk.RIGHT)
+
+        self.lbl_net_cur = tk.Label(
+            cost_summary, text="", bg=BG_CARD_ALT, fg=GREEN, font=("Consolas", 8, "bold"), anchor="w"
+        )
+        self.lbl_net_cur.pack(fill=tk.X, pady=(4, 0))
+
+        self.lbl_net_max = tk.Label(
+            cost_summary, text="", bg=BG_CARD_ALT, fg=CYAN, font=("Consolas", 8, "bold"), anchor="w"
+        )
+        self.lbl_net_max.pack(fill=tk.X, pady=(2, 0))
 
         # Table card
         card = tk.Frame(
@@ -625,21 +633,49 @@ class PricesWindow:
         self.lbl_energy_t.configure(text=tr(lang, "cost_energy"))
         self.btn_refresh.configure(text=tr(lang, "price_refresh"))
 
-        profit = self.gear.session_profit(
+        profit_cur = self.gear.session_profit(
             total_value_fb=val_cur,
             casts=casts,
             rod_id=self.config.selected_rod_id,
             bait_id=self.config.selected_bait_id,
             energy_id=self.config.selected_energy_id,
         )
-        self.lbl_cost_per_cast.configure(text=tr(lang, "cost_per_cast", val=profit.cost_per_cast))
-        self.lbl_cost_total.configure(
-            text=tr(lang, "cost_total", casts=profit.casts, val=profit.total_cost_fb)
+        profit_max = self.gear.session_profit(
+            total_value_fb=val_max,
+            casts=casts,
+            rod_id=self.config.selected_rod_id,
+            bait_id=self.config.selected_bait_id,
+            energy_id=self.config.selected_energy_id,
         )
-        sign = "+" if profit.net_profit_fb >= 0 else ""
-        self.lbl_net_profit.configure(
-            text=tr(lang, "cost_net", sign=sign, val=profit.net_profit_fb),
-            fg=GREEN if profit.net_profit_fb >= 0 else RED,
+        self.lbl_cost_per_cast.configure(text=tr(lang, "cost_per_cast", val=profit_cur.cost_per_cast))
+        self.lbl_cost_total.configure(
+            text=tr(lang, "cost_total", casts=profit_cur.casts, val=profit_cur.total_cost_fb)
+        )
+        cur_s = "+" if profit_cur.net_profit_fb >= 0 else ""
+        cur_ps = "+" if profit_cur.profit_per_cast_fb >= 0 else ""
+        self.lbl_net_cur.configure(
+            text=tr(
+                lang,
+                "cost_net_cur",
+                sign=cur_s,
+                net=profit_cur.net_profit_fb,
+                psign=cur_ps,
+                per=profit_cur.profit_per_cast_fb,
+            ),
+            fg=GREEN if profit_cur.net_profit_fb >= 0 else RED,
+        )
+        max_s = "+" if profit_max.net_profit_fb >= 0 else ""
+        max_ps = "+" if profit_max.profit_per_cast_fb >= 0 else ""
+        self.lbl_net_max.configure(
+            text=tr(
+                lang,
+                "cost_net_max",
+                sign=max_s,
+                net=profit_max.net_profit_fb,
+                psign=max_ps,
+                per=profit_max.profit_per_cast_fb,
+            ),
+            fg=GREEN if profit_max.net_profit_fb >= 0 else RED,
         )
 
         cur_fmt = f"{val_cur:,}".replace(",", ".")
