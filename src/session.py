@@ -196,8 +196,8 @@ class SessionTracker:
 
     @property
     def exp_per_cast(self) -> float:
-        """Average EXP per cast (uses bait/energy spent when available, else caught fish count)."""
-        casts = self.energy_used if self.energy_used > 0 else self.total
+        """Average EXP per cast (uses max(energy_used, total) so empty casts always count)."""
+        casts = max(self.energy_used, self.total)
         if casts <= 0 or self.total_exp == 0:
             return 0.0
         return self.total_exp / casts

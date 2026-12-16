@@ -115,16 +115,16 @@ class StarDetector:
         return min(len(valid), 5)
 
 
+_GREEN_BTN_LOWER = np.array([35, 100, 100], dtype=np.uint8)
+_GREEN_BTN_UPPER = np.array([80, 255, 255], dtype=np.uint8)
+
+
 def is_fishdex_button_visible(bgr_frame: np.ndarray, min_green_ratio: float = 0.18) -> bool:
     """Confirm the FISHAO catch popup is actually open by checking the green VIEW IN FISHDEX button."""
     if bgr_frame is None or bgr_frame.size == 0:
         return False
     hsv = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2HSV)
-    green_mask = cv2.inRange(
-        hsv,
-        np.array([35, 100, 100], dtype=np.uint8),
-        np.array([80, 255, 255], dtype=np.uint8),
-    )
+    green_mask = cv2.inRange(hsv, _GREEN_BTN_LOWER, _GREEN_BTN_UPPER)
     ratio = float(np.count_nonzero(green_mask)) / float(green_mask.size)
     return ratio >= min_green_ratio
 

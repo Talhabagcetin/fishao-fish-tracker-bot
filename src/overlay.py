@@ -1443,7 +1443,7 @@ class StarTrackerOverlay:
         self.lbl_exp_per_cast.configure(text=f"{exp_cast:.1f}")
         self.lbl_energy.configure(text=tr(lang, "energy_label", n=energy_used))
         val_cur_fmt = f"{val_cur:,}".replace(",", ".")
-        casts = energy_used if energy_used > 0 else total
+        casts = max(energy_used, total)
         profit = self.gear_catalog.session_profit(
             total_value_fb=val_cur,
             casts=casts,
@@ -1584,6 +1584,7 @@ class StarTrackerOverlay:
                 self.config.save()
             with self._session_lock:
                 self.session.bait_tracker.reset_baseline()
+            self._ocr_queue.put(("reset_bait_cache",))
             self.running = was_running or (self.config.roi is not None)
             self.root.deiconify()
             self._refresh_stats()
@@ -1818,10 +1819,12 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Pixel-diff gated bait polling:
-                # - Idle: check every 1.2s (~0% CPU)
-                # - Confirming a change / right after a catch: confirm in 0.15s (instant calculation!)
-                bait_interval = 0.15 if bait_confirm_reads_left > 0 else 1.20
+                # High-contrast pixel-diff gated bait polling:
+                # - Idle: check every 0.40s (catches empty/missed casts fast, ~0% CPU when static!)
+                # - Confirming a change / right after a catch: confirm in 0.12s (instant calculation!)
+                # Counts pixels that shifted sharply (>35 intensity) so even a single digit changing
+                # (e.g. 86 -> 85, ~20-40 pixels out of 8,000) ALWAYS triggers immediately.
+                bait_interval = 0.12 if bait_confirm_reads_left > 0 else 0.40
                 if (
                     is_running
                     and bait_roi is not None
@@ -1831,16 +1834,14 @@ class StarTrackerOverlay:
                     last_bait_poll = t0
                     try:
                         bait_frame = capturer.grab_bgr(bait_roi).copy()
-                        changed = (
-                            prev_bait_frame is None
-                            or prev_bait_frame.shape != bait_frame.shape
-                            or float(
-                                np.abs(
-                                    bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
-                                ).mean()
+                        if prev_bait_frame is None or prev_bait_frame.shape != bait_frame.shape:
+                            changed = True
+                        else:
+                            diff = np.abs(
+                                bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
                             )
-                            > 5.0
-                        )
+                            changed_pixels = int(np.count_nonzero(diff.max(axis=2) > 35))
+                            changed = changed_pixels >= 10
                         if changed:
                             prev_bait_frame = bait_frame
                             bait_confirm_reads_left = 2
@@ -1889,6 +1890,8 @@ class StarTrackerOverlay:
                             is_shiny=res.is_shiny,
                         )
                     self._ui_dirty.set()
+                elif kind == "reset_bait_cache":
+                    reader.reset_bait_box_cache()
                 elif kind == "bait":
                     _, bait_frame = item
                     bait_val = reader.read_bait_count(bait_frame)
@@ -1925,7 +1928,7 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            ui_interval_ms = 40 if self._cal_open else 50
+            ui_interval_ms = 33
             self.root.after(ui_interval_ms, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
