@@ -169,6 +169,15 @@ class CatchStateMachine:
         self._stable_since = None
         self._zero_since = None
 
+    def ignore_current_popup(self) -> None:
+        """Start in RECORDED state so an already-open calibration popup is not counted."""
+        self.state = TrackerState.RECORDED
+        self._candidate_stars = 0
+        self._peak_stars = 0
+        self._first_seen_at = None
+        self._stable_since = None
+        self._zero_since = None
+
     def update(self, stars: int, now: Optional[float] = None) -> Optional[int]:
         """Feed the latest detected star count (0..5).
 

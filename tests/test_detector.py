@@ -127,6 +127,20 @@ class TestCatchStateMachine(unittest.TestCase):
         self.assertIsNone(sm.update(0, now=1.010))
         self.assertEqual(sm.state, TrackerState.IDLE)
 
+    def test_ignore_current_calibration_popup(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.08, reset_seconds=0.08, min_presence_seconds=0.025)
+        sm.ignore_current_popup()
+        # Calibration popup stays open -> MUST NOT be counted
+        for t in (0.0, 0.1, 0.5, 2.0):
+            self.assertIsNone(sm.update(3, now=t))
+        # User closes calibration popup -> transitions to IDLE
+        self.assertIsNone(sm.update(0, now=2.1))
+        self.assertIsNone(sm.update(0, now=2.2))
+        self.assertEqual(sm.state, TrackerState.IDLE)
+        # Next real catch IS counted
+        self.assertIsNone(sm.update(4, now=3.0))
+        self.assertEqual(sm.update(4, now=3.1), 4)
+
 
 class TestSessionTracker(unittest.TestCase):
     def test_record_undo_adjust_and_export(self) -> None:

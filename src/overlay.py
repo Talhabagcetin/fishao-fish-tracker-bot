@@ -1432,7 +1432,8 @@ class StarTrackerOverlay:
             with self._state_lock:
                 self.config.set_popup_roi(popup)
                 self.config.save()
-                self.state_machine.reset()
+                # Ignore the already-open calibration popup until the user closes it
+                self.state_machine.ignore_current_popup()
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -1485,7 +1486,7 @@ class StarTrackerOverlay:
             with self._state_lock:
                 self.config.roi = roi
                 self.config.save()
-                self.state_machine.reset()
+                self.state_machine.ignore_current_popup()
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
