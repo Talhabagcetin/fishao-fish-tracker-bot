@@ -332,6 +332,8 @@ class PricesWindow:
         self.on_refresh = on_refresh
         self.on_gear_change = on_gear_change
         self._last_lang: Optional[str] = None
+        self._mini_mode = False
+        self._full_geometry = "540x540"
         self._rod_label_to_id: dict[str, int] = {}
         self._bait_label_to_id: dict[str, int] = {}
         self._energy_label_to_id: dict[str, str] = {}
@@ -374,9 +376,62 @@ class PricesWindow:
         except Exception:
             self.win.geometry("540x540+380+80")
 
+        # Compact top bar with Mini Mode toggle (▾ / ▸)
+        top_bar = tk.Frame(
+            self.win,
+            bg=BG_CARD,
+            padx=10,
+            pady=6,
+            highlightbackground=BORDER,
+            highlightthickness=1,
+        )
+        top_bar.pack(fill=tk.X)
+
+        self.lbl_win_header = tk.Label(
+            top_bar,
+            text="💰 MARKET & PROFIT",
+            bg=BG_CARD,
+            fg=GOLD,
+            font=("Segoe UI", 9, "bold"),
+            anchor="w",
+        )
+        self.lbl_win_header.pack(side=tk.LEFT)
+
+        self.btn_mini = tk.Button(
+            top_bar,
+            text="▾",
+            bg=BG_BTN,
+            fg=TEXT_MUTED,
+            activebackground=BG_BTN_HOVER,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            width=2,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=self._toggle_mini_mode,
+        )
+        self.btn_mini.pack(side=tk.RIGHT)
+        _bind_hover(self.btn_mini, BG_BTN, BG_BTN_HOVER)
+
+        # Mini-mode compact profit bar (hidden unless Mini Mode is active)
+        self.mini_bar = tk.Frame(self.win, bg=BG_APP, padx=10, pady=6)
+        self.lbl_mini_profit = tk.Label(
+            self.mini_bar,
+            text="💰0 FB  •  Now: +0.00/cast  •  Max: +0.00/cast",
+            bg=BG_APP,
+            fg=GREEN,
+            font=("Consolas", 9, "bold"),
+            anchor="w",
+        )
+        self.lbl_mini_profit.pack(fill=tk.X)
+
+        # Main body container (hidden in Mini Mode)
+        self.body = tk.Frame(self.win, bg=BG_APP)
+        self.body.pack(fill=tk.BOTH, expand=True)
+
         # 3-card totals row
-        totals = tk.Frame(self.win, bg=BG_APP)
-        totals.pack(fill=tk.X, padx=12, pady=(12, 8))
+        totals = tk.Frame(self.body, bg=BG_APP)
+        totals.pack(fill=tk.X, padx=12, pady=(10, 8))
         totals.columnconfigure(0, weight=1, uniform="pt")
         totals.columnconfigure(1, weight=1, uniform="pt")
         totals.columnconfigure(2, weight=1, uniform="pt")
@@ -387,7 +442,7 @@ class PricesWindow:
 
         # Cost Per Cast & Net Profit Card
         cost_card = tk.Frame(
-            self.win,
+            self.body,
             bg=BG_CARD,
             padx=10,
             pady=8,
@@ -437,7 +492,7 @@ class PricesWindow:
 
         # Table card
         card = tk.Frame(
-            self.win,
+            self.body,
             bg=BG_CARD,
             padx=10,
             pady=8,
@@ -483,7 +538,7 @@ class PricesWindow:
         card.bind("<MouseWheel>", _on_wheel)
 
         # Footer
-        footer = tk.Frame(self.win, bg=BG_APP)
+        footer = tk.Frame(self.body, bg=BG_APP)
         footer.pack(fill=tk.X, padx=12, pady=(0, 12))
 
         self.lbl_cycle = tk.Label(
@@ -604,6 +659,25 @@ class PricesWindow:
         self.config.save()
         self.on_gear_change()
 
+    def _toggle_mini_mode(self) -> None:
+        self._mini_mode = not self._mini_mode
+        if self._mini_mode:
+            # Save current full size before collapsing
+            w = max(520, self.win.winfo_width())
+            h = max(470, self.win.winfo_height())
+            self._full_geometry = f"{w}x{h}"
+            self.body.pack_forget()
+            self.win.minsize(340, 62)
+            self.mini_bar.pack(fill=tk.X)
+            self.btn_mini.configure(text="▸")
+            self.win.geometry("")
+        else:
+            self.mini_bar.pack_forget()
+            self.body.pack(fill=tk.BOTH, expand=True)
+            self.win.minsize(520, 470)
+            self.win.geometry(self._full_geometry)
+            self.btn_mini.configure(text="▾")
+
     def is_open(self) -> bool:
         return bool(self.win.winfo_exists())
 
@@ -679,6 +753,20 @@ class PricesWindow:
         )
 
         cur_fmt = f"{val_cur:,}".replace(",", ".")
+        self.lbl_mini_profit.configure(
+            text=tr(
+                lang,
+                "prices_mini",
+                val=cur_fmt,
+                cs=cur_ps,
+                cper=profit_cur.profit_per_cast_fb,
+                ms=max_ps,
+                mper=profit_max.profit_per_cast_fb,
+            ),
+            fg=GREEN if profit_cur.net_profit_fb >= 0 else RED,
+        )
+
+        cur_fmt = f"{val_cur:,}".replace(",", ".")
         min_fmt = f"{val_min:,}".replace(",", ".")
         max_fmt = f"{val_max:,}".replace(",", ".")
         self.lbl_cur.configure(text=f"{cur_fmt} FB")
@@ -721,12 +809,13 @@ class PricesWindow:
                 self.listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.listbox.yview_moveto(scroll_pos)
 
-        # Gently widen window if a very long fish name needs extra horizontal space
-        needed_chars = name_w + 33
-        desired_w = max(530, needed_chars * 8 + 44)
-        if self.win.winfo_width() < desired_w:
-            h = max(420, self.win.winfo_height())
-            self.win.geometry(f"{desired_w}x{h}")
+        # Gently widen window if a very long fish name needs extra horizontal space (only in full mode)
+        if not self._mini_mode:
+            needed_chars = name_w + 33
+            desired_w = max(530, needed_chars * 8 + 44)
+            if self.win.winfo_width() < desired_w:
+                h = max(470, self.win.winfo_height())
+                self.win.geometry(f"{desired_w}x{h}")
 
 
 class StarTrackerOverlay:
