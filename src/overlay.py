@@ -415,15 +415,25 @@ class PricesWindow:
 
         # Mini-mode compact profit bar (hidden unless Mini Mode is active)
         self.mini_bar = tk.Frame(self.win, bg=BG_APP, padx=10, pady=6)
-        self.lbl_mini_profit = tk.Label(
+        self.lbl_mini_cur = tk.Label(
             self.mini_bar,
-            text="💰0 FB  •  Now: +0.00/cast  •  Max: +0.00/cast",
+            text="Now: +0 FB (+0.00/cast)",
             bg=BG_APP,
             fg=GREEN,
             font=("Consolas", 9, "bold"),
             anchor="w",
         )
-        self.lbl_mini_profit.pack(fill=tk.X)
+        self.lbl_mini_cur.pack(fill=tk.X)
+
+        self.lbl_mini_max = tk.Label(
+            self.mini_bar,
+            text="Max: +0 FB (+0.00/cast)",
+            bg=BG_APP,
+            fg=CYAN,
+            font=("Consolas", 9, "bold"),
+            anchor="w",
+        )
+        self.lbl_mini_max.pack(fill=tk.X, pady=(2, 0))
 
         # Main body container (hidden in Mini Mode)
         self.body = tk.Frame(self.win, bg=BG_APP)
@@ -753,17 +763,28 @@ class PricesWindow:
         )
 
         cur_fmt = f"{val_cur:,}".replace(",", ".")
-        self.lbl_mini_profit.configure(
+        self.lbl_win_header.configure(text=f"💰 MARKET  •  {cur_fmt} FB")
+        self.lbl_mini_cur.configure(
             text=tr(
                 lang,
-                "prices_mini",
-                val=cur_fmt,
-                cs=cur_ps,
-                cper=profit_cur.profit_per_cast_fb,
-                ms=max_ps,
-                mper=profit_max.profit_per_cast_fb,
+                "prices_mini_cur",
+                ns=cur_s,
+                net=profit_cur.net_profit_fb,
+                ps=cur_ps,
+                per=profit_cur.profit_per_cast_fb,
             ),
             fg=GREEN if profit_cur.net_profit_fb >= 0 else RED,
+        )
+        self.lbl_mini_max.configure(
+            text=tr(
+                lang,
+                "prices_mini_max",
+                ns=max_s,
+                net=profit_max.net_profit_fb,
+                ps=max_ps,
+                per=profit_max.profit_per_cast_fb,
+            ),
+            fg=GREEN if profit_max.net_profit_fb >= 0 else RED,
         )
 
         cur_fmt = f"{val_cur:,}".replace(",", ".")
