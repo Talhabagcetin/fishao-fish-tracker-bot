@@ -683,7 +683,7 @@ class PricesWindow:
 
     def update_view(
         self,
-        summary: list[tuple[str, int, int, int]],
+        summary: list[tuple[str, int, int, int, bool]],
         price_service: FishPriceService,
         val_cur: int,
         val_min: int,
@@ -777,7 +777,10 @@ class PricesWindow:
         self.lbl_cycle.configure(text=tr(lang, "price_updated", cycle=cycle))
 
         # Dynamic name column width so NO fish name is ever truncated with '...'
-        name_w = max(24, max((len(item[0]) for item in summary), default=24) + 1)
+        def _display_label(fname: str, shiny: bool) -> str:
+            return f"✨ Shiny {fname}" if shiny else fname
+
+        name_w = max(24, max((len(_display_label(item[0], item[4])) for item in summary), default=24) + 1)
         header_txt = (
             f"{tr(lang, 'price_col_fish'):<{name_w}} "
             f"{'★':<2} "
@@ -793,19 +796,26 @@ class PricesWindow:
         if not summary:
             self.listbox.insert(tk.END, tr(lang, "price_empty"))
         else:
-            for idx, (fish_name, stars, cnt, _f_exp) in enumerate(summary):
+            for idx, (fish_name, stars, cnt, _f_exp, is_shiny) in enumerate(summary):
+                disp = _display_label(fish_name, is_shiny)
                 p_info = price_service.get_price(fish_name)
+                mult = 3 if is_shiny else 1
                 if p_info is not None and p_info.current > 0:
-                    cur_s = f"{p_info.current}FB"
-                    tot_s = f"{p_info.current * cnt}FB"
-                    rng_s = f"{p_info.price_min}-{p_info.price_max}" if p_info.price_max > 0 else "-"
+                    unit_cur = p_info.current * mult
+                    cur_s = f"{unit_cur}FB"
+                    tot_s = f"{unit_cur * cnt}FB"
+                    rng_s = (
+                        f"{p_info.price_min * mult}-{p_info.price_max * mult}"
+                        if p_info.price_max > 0
+                        else "-"
+                    )
                 else:
                     cur_s = "-"
                     tot_s = "-"
                     rng_s = "-"
-                row_txt = f"{fish_name:<{name_w}} {stars}★ x{cnt:<3} {cur_s:>6} {tot_s:>7} {rng_s:>8}"
+                row_txt = f"{disp:<{name_w}} {stars}★ x{cnt:<3} {cur_s:>6} {tot_s:>7} {rng_s:>8}"
                 self.listbox.insert(tk.END, row_txt)
-                tier_color = STAR_TIER_COLORS.get(stars, TEXT_MAIN)
+                tier_color = GOLD if is_shiny else STAR_TIER_COLORS.get(stars, TEXT_MAIN)
                 self.listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.listbox.yview_moveto(scroll_pos)
 
@@ -1448,10 +1458,12 @@ class StarTrackerOverlay:
             self.lbl_last_catch.configure(text=tr(lang, "last_none"), fg=TEXT_MUTED)
         else:
             name_part = last.fish_name if last.fish_name else tr(lang, "fish_fallback")
+            if last.is_shiny:
+                name_part = f"✨ Shiny {name_part}"
             exp_part = f"  +{last.exp} exp" if last.exp > 0 else ""
             self.lbl_last_catch.configure(
                 text=f"{tr(lang, 'last_prefix')}: {name_part}  •  {last.stars}★{exp_part}",
-                fg=STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
+                fg=GOLD if last.is_shiny else STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
             )
 
         scroll_pos = self.fish_listbox.yview()[0]
@@ -1471,10 +1483,11 @@ class StarTrackerOverlay:
             )
             self.fish_listbox.insert(tk.END, hint)
         else:
-            for idx, (fish_name, stars, cnt, f_exp) in enumerate(summary):
+            for idx, (fish_name, stars, cnt, f_exp, is_shiny) in enumerate(summary):
+                disp = f"✨ Shiny {fish_name}" if is_shiny else fish_name
                 exp_str = f" (+{f_exp} exp)" if f_exp > 0 else ""
-                self.fish_listbox.insert(tk.END, f"{fish_name} [{stars}★] x{cnt}{exp_str}")
-                tier_color = STAR_TIER_COLORS.get(stars, TEXT_MAIN)
+                self.fish_listbox.insert(tk.END, f"{disp} [{stars}★] x{cnt}{exp_str}")
+                tier_color = GOLD if is_shiny else STAR_TIER_COLORS.get(stars, TEXT_MAIN)
                 self.fish_listbox.itemconfig(idx, fg=tier_color, selectforeground=tier_color)
             self.fish_listbox.yview_moveto(scroll_pos)
 
@@ -1845,6 +1858,7 @@ class StarTrackerOverlay:
                             source="auto",
                             fish_name=res.fish_name,
                             exp=res.exp,
+                            is_shiny=res.is_shiny,
                         )
                     self._ui_dirty.set()
                 elif kind == "bait":

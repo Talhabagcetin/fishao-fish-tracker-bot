@@ -93,18 +93,22 @@ class CatchOCRResult:
     exp: int
     is_catch_popup: bool
     official_stars: Optional[int] = None
+    is_shiny: bool = False
+
+
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-zÇĞİÖŞÜçğıöşü]+")
 # Strips short lowercase/digit/symbol OCR artifacts right before a Capitalized fish name
 # e.g. "1sLemonpeel Angelfish", "t* Blue-Green Chromis", "t*Red-stiped Goby"
 _LEADING_ARTIFACT_PATTERN = re.compile(r"^[a-z0-9\W]{1,6}(?=[A-ZÇĞİÖŞÜ][a-zçğıöşü])")
+_SHINY_PREFIX_PATTERN = re.compile(r"^(?:sh[i1l]n[yv]|parlak)\s+", re.IGNORECASE)
 _MISSING_SPACE_PATTERN = re.compile(r"([a-zçğıöşü])([A-ZÇĞİÖŞÜ])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
 
-def parse_fish_name(texts: list[str]) -> str:
-    """Extract clean fish name from FISHAO title OCR lines (e.g. 'Lemonpeel Angelfish CAUGHT!')."""
+def parse_fish_name_and_shiny(texts: list[str]) -> tuple[str, bool]:
+    """Extract (clean_base_fish_name, is_shiny) from FISHAO title OCR lines."""
     if not texts:
-        return ""
+        return "", False
     joined = " ".join(t.strip() for t in texts if t and t.strip())
     joined = re.sub(r"\s+", " ", joined).strip()
     cleaned = _CAUGHT_SUFFIX_PATTERN.sub("", joined).strip(" -:!|+*")
@@ -112,10 +116,22 @@ def parse_fish_name(texts: list[str]) -> str:
     cleaned = _LEADING_NON_ALPHA_PATTERN.sub("", cleaned)
     cleaned = _MISSING_SPACE_PATTERN.sub(r"\1 \2", cleaned)
     cleaned = cleaned.strip(" -:!|+*")
+
+    is_shiny = False
+    if _SHINY_PREFIX_PATTERN.match(cleaned):
+        is_shiny = True
+        cleaned = _SHINY_PREFIX_PATTERN.sub("", cleaned).strip(" -:!|+*")
+
     # Reject 1-2 char OCR noise like "ML"
     if len(cleaned) < 3:
-        return ""
-    return snap_to_fishdex(cleaned)
+        return "", False
+    return snap_to_fishdex(cleaned), is_shiny
+
+
+def parse_fish_name(texts: list[str]) -> str:
+    """Extract clean fish name from FISHAO title OCR lines (e.g. 'Lemonpeel Angelfish CAUGHT!')."""
+    name, _is_shiny = parse_fish_name_and_shiny(texts)
+    return name
 
 
 def parse_exp(texts: list[str]) -> int:
@@ -286,7 +302,7 @@ class FishOCRReader:
             if exp_idx is not None and exp_idx < len(rec_res):
                 exp_lines.append(str(rec_res[exp_idx][0]))
 
-        fish_name = parse_fish_name(name_lines)
+        fish_name, is_shiny = parse_fish_name_and_shiny(name_lines)
         exp = parse_exp(exp_lines)
 
         # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
@@ -305,6 +321,7 @@ class FishOCRReader:
             exp=exp,
             is_catch_popup=is_popup,
             official_stars=official_stars,
+            is_shiny=is_shiny,
         )
 
     def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:

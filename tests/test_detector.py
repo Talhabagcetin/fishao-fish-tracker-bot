@@ -10,7 +10,13 @@ import numpy as np
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.gear import GearCatalog
-from src.ocr_reader import get_official_star_rating, parse_bait_count, parse_exp, parse_fish_name
+from src.ocr_reader import (
+    get_official_star_rating,
+    parse_bait_count,
+    parse_exp,
+    parse_fish_name,
+    parse_fish_name_and_shiny,
+)
 from src.prices import FishPriceService, current_market_cycle_key
 from src.session import BaitEnergyTracker, SessionTracker
 
@@ -189,9 +195,9 @@ class TestSessionTracker(unittest.TestCase):
             self.assertEqual(
                 summary,
                 [
-                    ("Lemonpeel Angelfish", 4, 1, 45),
-                    ("Carp", 2, 1, 15),
-                    ("Lemonpeel Angelfish", 1, 1, 10),
+                    ("Lemonpeel Angelfish", 4, 1, 45, False),
+                    ("Carp", 2, 1, 15, False),
+                    ("Lemonpeel Angelfish", 1, 1, 10, False),
                 ],
             )
 
@@ -282,6 +288,31 @@ class TestOCRParsers(unittest.TestCase):
         self.assertEqual(get_official_star_rating("Humpback Batfish"), 4)
         self.assertEqual(get_official_star_rating("Lemonpeel Angelfish"), 1)
         self.assertEqual(get_official_star_rating("Limon Kabuklu Melek Balığı"), 1)
+
+    def test_shiny_fish_detection_and_3x_value(self) -> None:
+        self.assertEqual(
+            parse_fish_name_and_shiny(["Shiny Lemonpeel Angelfish CAUGHT!"]),
+            ("Lemonpeel Angelfish", True),
+        )
+        self.assertEqual(
+            parse_fish_name_and_shiny(["Parlak Pirana Balığı YAKALANDI!"]),
+            ("Pirana Balığı", True),
+        )
+        self.assertEqual(
+            parse_fish_name_and_shiny(["Piranha CAUGHT!"]),
+            ("Piranha", False),
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = FishPriceService(cache_path=Path(tmp) / "prices_cache.json")
+            base_p = svc.get_price("Piranha")
+            self.assertIsNotNone(base_p)
+            tracker = SessionTracker(sessions_dir=tmp)
+            tracker.record_catch(4, fish_name="Piranha", exp=150, is_shiny=True)
+            cur, mn, mx = tracker.compute_value_totals(svc)
+            self.assertEqual(cur, base_p.current * 3)
+            self.assertEqual(mn, base_p.price_min * 3)
+            self.assertEqual(mx, base_p.price_max * 3)
 
     def test_parse_exp_ignores_cm(self) -> None:
         self.assertEqual(parse_exp(["You've gained", "10exp"]), 10)

@@ -17,6 +17,7 @@ class CatchEvent:
     source: str = "auto"  # "auto" or "manual"
     fish_name: str = ""
     exp: int = 0
+    is_shiny: bool = False
 
 
 class BaitEnergyTracker:
@@ -110,6 +111,7 @@ class SessionTracker:
         source: str = "auto",
         fish_name: str = "",
         exp: int = 0,
+        is_shiny: bool = False,
     ) -> CatchEvent:
         if stars not in self.counts:
             raise ValueError(f"Invalid star count: {stars}")
@@ -122,6 +124,7 @@ class SessionTracker:
             source=source,
             fish_name=canonical_name,
             exp=max(0, int(exp)),
+            is_shiny=bool(is_shiny),
         )
         self._next_id += 1
         self.history.append(event)
@@ -211,20 +214,23 @@ class SessionTracker:
     def last_event(self) -> Optional[CatchEvent]:
         return self.history[-1] if self.history else None
 
-    def fish_summary(self) -> list[tuple[str, int, int, int]]:
-        """Return [(fish_name, stars, count, total_exp), ...] sorted by stars desc, count desc, name."""
-        agg: dict[tuple[str, int], list[int]] = {}
+    def fish_summary(self) -> list[tuple[str, int, int, int, bool]]:
+        """Return [(fish_name, stars, count, total_exp, is_shiny), ...] sorted by stars desc, shiny first, count desc, name."""
+        agg: dict[tuple[str, int, bool], list[int]] = {}
         for event in self.history:
             name = event.fish_name.strip()
             if not name:
                 continue
-            key = (name, event.stars)
+            key = (name, event.stars, event.is_shiny)
             if key not in agg:
                 agg[key] = [0, 0]
             agg[key][0] += 1
             agg[key][1] += event.exp
-        items = [(name, stars, vals[0], vals[1]) for (name, stars), vals in agg.items()]
-        items.sort(key=lambda item: (-item[1], -item[2], item[0].lower()))
+        items = [
+            (name, stars, vals[0], vals[1], is_shiny)
+            for (name, stars, is_shiny), vals in agg.items()
+        ]
+        items.sort(key=lambda item: (-item[1], not item[4], -item[2], item[0].lower()))
         return items
 
     def elapsed_formatted(self) -> str:
@@ -235,7 +241,7 @@ class SessionTracker:
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
     def compute_value_totals(self, price_service) -> tuple[int, int, int]:
-        """Return (total_current_fb, total_min_fb, total_max_fb) across all caught fish."""
+        """Return (total_current_fb, total_min_fb, total_max_fb) across all caught fish (Shiny = 3x)."""
         total_cur = 0
         total_min = 0
         total_max = 0
@@ -246,9 +252,10 @@ class SessionTracker:
                 continue
             info = price_service.get_price(event.fish_name)
             if info is not None:
-                total_cur += info.current
-                total_min += info.price_min
-                total_max += info.price_max
+                mult = 3 if event.is_shiny else 1
+                total_cur += info.current * mult
+                total_min += info.price_min * mult
+                total_max += info.price_max * mult
         return total_cur, total_min, total_max
 
     def export_session(self, price_service=None) -> tuple[Path, Path]:
@@ -271,14 +278,21 @@ class SessionTracker:
             "average_stars": round(self.average_stars, 3),
             "counts": {str(k): v for k, v in self.counts.items()},
             "fish_summary": [
-                {"fish_name": name, "stars": stars, "count": cnt, "exp": exp}
-                for name, stars, cnt, exp in self.fish_summary()
+                {
+                    "fish_name": name,
+                    "stars": stars,
+                    "is_shiny": is_shiny,
+                    "count": cnt,
+                    "exp": exp,
+                }
+                for name, stars, cnt, exp, is_shiny in self.fish_summary()
             ],
             "history": [
                 {
                     "timestamp": e.timestamp,
                     "stars": e.stars,
                     "fish_name": e.fish_name,
+                    "is_shiny": e.is_shiny,
                     "exp": e.exp,
                     "source": e.source,
                 }
@@ -289,8 +303,17 @@ class SessionTracker:
 
         with csv_path.open("w", newline="", encoding="utf-8") as fh:
             writer = csv.writer(fh)
-            writer.writerow(["timestamp", "stars", "fish_name", "exp", "source"])
+            writer.writerow(["timestamp", "stars", "fish_name", "is_shiny", "exp", "source"])
             for event in self.history:
-                writer.writerow([event.timestamp, event.stars, event.fish_name, event.exp, event.source])
+                writer.writerow(
+                    [
+                        event.timestamp,
+                        event.stars,
+                        event.fish_name,
+                        event.is_shiny,
+                        event.exp,
+                        event.source,
+                    ]
+                )
 
         return json_path, csv_path
