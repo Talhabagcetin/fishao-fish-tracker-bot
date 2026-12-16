@@ -1789,6 +1789,10 @@ class StarTrackerOverlay:
                                         with self._session_lock:
                                             self.session.record_catch(confirmed, source="auto")
                                         self._ui_dirty.set()
+                                    # Immediately trigger fast bait/energy sync right after a catch
+                                    if bait_roi is not None:
+                                        bait_confirm_reads_left = max(bait_confirm_reads_left, 2)
+                                        last_bait_poll = t0 - 1.15
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                 elif (
@@ -1814,16 +1818,19 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Pixel-diff gated bait polling every 1.2s (never spams OCR when idle)
+                # Pixel-diff gated bait polling:
+                # - Idle: check every 1.2s (~0% CPU)
+                # - Confirming a change / right after a catch: confirm in 0.15s (instant calculation!)
+                bait_interval = 0.15 if bait_confirm_reads_left > 0 else 1.20
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= 1.20
+                    and (t0 - last_bait_poll) >= bait_interval
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
                     try:
-                        bait_frame = capturer.grab_bgr(bait_roi)
+                        bait_frame = capturer.grab_bgr(bait_roi).copy()
                         changed = (
                             prev_bait_frame is None
                             or prev_bait_frame.shape != bait_frame.shape
@@ -1918,8 +1925,7 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            # 40ms only while Calibration live preview is open; 100ms when idle (2.5x fewer UI wakeups)
-            ui_interval_ms = 40 if self._cal_open else 100
+            ui_interval_ms = 40 if self._cal_open else 50
             self.root.after(ui_interval_ms, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
