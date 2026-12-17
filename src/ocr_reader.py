@@ -342,21 +342,28 @@ class FishOCRReader:
         if bait_bgr is None or bait_bgr.size == 0:
             return None
         h, w = bait_bgr.shape[:2]
-        img = bait_bgr
-        if h < 48 or w < 64:
-            img = cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-
         is_full_icon = h >= 42 and (h / max(1, w)) > 0.60
         self._ensure_engine()
 
         if not is_full_icon:
+            img = (
+                cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+                if (h < 48 or w < 64)
+                else bait_bgr
+            )
             rec_res, _ = self._engine.text_recognizer([img])
             if rec_res:
                 val = parse_bait_count([str(rec_res[0][0])])
                 if val is not None:
                     return val
 
-        det_res, _ = self._engine(img)
+        # Upscale small icons so DBNet detects even single-digit counts (e.g. '9' -> '8')
+        det_img = (
+            cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            if (h < 130 or w < 130)
+            else bait_bgr
+        )
+        det_res, _ = self._engine(det_img)
         if not det_res:
             return None
         for item in det_res:
