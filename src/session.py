@@ -29,7 +29,7 @@ class BaitEnergyTracker:
       as a bait switch rather than energy spent.
     """
 
-    def __init__(self, confirm_reads: int = 2, max_single_drop: int = 5) -> None:
+    def __init__(self, confirm_reads: int = 2, max_single_drop: int = 10) -> None:
         self.confirm_reads = max(1, confirm_reads)
         self.max_single_drop = max(1, max_single_drop)
         self.reset()

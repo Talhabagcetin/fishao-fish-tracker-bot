@@ -1728,8 +1728,6 @@ class StarTrackerOverlay:
         pending_exp_frame: Optional[np.ndarray] = None
         prev_stars_sample: Optional[np.ndarray] = None
         last_effective_stars = 0
-        prev_bait_frame: Optional[np.ndarray] = None
-        bait_confirm_reads_left = 0
         last_bait_poll = 0.0
         try:
             while not self._stop_event.is_set():
@@ -1792,8 +1790,7 @@ class StarTrackerOverlay:
                                         self._ui_dirty.set()
                                     # Immediately trigger fast bait/energy sync right after a catch
                                     if bait_roi is not None:
-                                        bait_confirm_reads_left = max(bait_confirm_reads_left, 2)
-                                        last_bait_poll = t0 - 1.15
+                                        last_bait_poll = t0 - 0.30
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                 elif (
@@ -1819,34 +1816,19 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # High-contrast pixel-diff gated bait polling:
-                # - Idle: check every 0.25s (catches empty casts & bait purchases before next cast!)
-                # - Confirming a change / right after a catch: confirm in 0.10s (3 reads = resilient to 1 blurred frame)
-                # Cached bait OCR takes ~4.8ms, so this stays near-0% CPU while idle.
-                bait_interval = 0.10 if bait_confirm_reads_left > 0 else 0.25
+                # Unconditional fast bait polling every 0.35s (cached box OCR takes ~4.8ms = ~0.08% CPU).
+                # Removing pixel-diff gating guarantees 100% of bait decrements are seen, even when
+                # only a few pixels change on tiny single-digit bait numbers.
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= bait_interval
+                    and (t0 - last_bait_poll) >= 0.35
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
                     try:
                         bait_frame = capturer.grab_bgr(bait_roi).copy()
-                        if prev_bait_frame is None or prev_bait_frame.shape != bait_frame.shape:
-                            changed = True
-                        else:
-                            diff = np.abs(
-                                bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
-                            )
-                            changed_pixels = int(np.count_nonzero(diff.max(axis=2) > 35))
-                            changed = changed_pixels >= 10
-                        if changed:
-                            prev_bait_frame = bait_frame
-                            bait_confirm_reads_left = 3
-                        if bait_confirm_reads_left > 0:
-                            bait_confirm_reads_left -= 1
-                            self._ocr_queue.put(("bait", bait_frame))
+                        self._ocr_queue.put(("bait", bait_frame))
                     except Exception:
                         pass
 

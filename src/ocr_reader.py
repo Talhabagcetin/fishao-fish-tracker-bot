@@ -3,6 +3,7 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -254,10 +255,12 @@ class FishOCRReader:
         # Cached (x0, y0, x1, y1) of the bait number inside a full bait icon -> 45x faster (3ms vs 140ms)
         self._bait_num_box: Optional[tuple[int, int, int, int]] = None
         self._bait_src_shape: Optional[tuple[int, int]] = None
+        self._last_bait_det_ts: float = 0.0
 
     def reset_bait_box_cache(self) -> None:
         self._bait_num_box = None
         self._bait_src_shape = None
+        self._last_bait_det_ts = 0.0
 
     def warmup(self) -> None:
         """Preload ONNX model on background thread so even the first catch is fast."""
@@ -375,7 +378,13 @@ class FishOCRReader:
                 if val is not None:
                     return val
 
-        # Locate the bait number box with DBNet once, then cache its bounding box for 3ms future reads
+        # Throttle DBNet fallback to once per 2s when the bait icon is temporarily covered (e.g. Alt-Tab)
+        now = time.monotonic()
+        if self._bait_num_box is not None and (now - self._last_bait_det_ts) < 2.0:
+            return None
+        self._last_bait_det_ts = now
+
+        # Locate the bait number box with DBNet once, then cache its bounding box for ~4ms future reads
         self._ensure_engine()
         det_res, _ = self._engine(img)
         if not det_res:
