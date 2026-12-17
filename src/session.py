@@ -23,15 +23,29 @@ class CatchEvent:
 class BaitEnergyTracker:
     """Tracks energy spent from a bait stack counter (-1 bait = +1 energy used).
 
-    - Requires `confirm_reads` consecutive identical readings to reject 1-frame OCR glitches.
-    - Increases in bait count (buying bait / switching to a bigger stack) are ignored.
-    - Sudden huge drops (> `max_single_drop`, e.g. switching to a smaller stack) are treated
-      as a bait switch rather than energy spent.
+    Anti-overcount & anti-glitch rules tailored to FISHAO mechanics:
+    - Real casts drop bait by 1 (or 2 if one poll was briefly occluded), confirmed by
+      `confirm_reads` consecutive identical reads.
+    - Tiny upward flickers (+1..+4, e.g. OCR reading 83 as 84 then back to 83) are ignored
+      because FISHAO bait packs are always bought in >=5 packs; prevents fake +1 energy!
+    - Mid-size impossible drops (-3..-9, e.g. OCR reading 88 as 83) are ignored as glitches.
+    - Real bait purchases (increase >= 5) or stack switches (drop >= 10) require 3 stable reads
+      to update the baseline with +0 energy.
     """
 
-    def __init__(self, confirm_reads: int = 2, max_single_drop: int = 10) -> None:
+    def __init__(
+        self,
+        confirm_reads: int = 2,
+        max_cast_drop: int = 2,
+        min_buy_increase: int = 5,
+        min_switch_drop: int = 10,
+        switch_confirm_reads: int = 3,
+    ) -> None:
         self.confirm_reads = max(1, confirm_reads)
-        self.max_single_drop = max(1, max_single_drop)
+        self.max_cast_drop = max(1, max_cast_drop)
+        self.min_buy_increase = max(2, min_buy_increase)
+        self.min_switch_drop = max(max_cast_drop + 1, min_switch_drop)
+        self.switch_confirm_reads = max(self.confirm_reads, switch_confirm_reads)
         self.reset()
 
     def reset(self) -> None:
@@ -62,7 +76,7 @@ class BaitEnergyTracker:
         if self._pending_count < self.confirm_reads:
             return 0
 
-        # Stable reading confirmed
+        # Establish initial baseline
         if self.current_bait is None:
             self.current_bait = reading
             return 0
@@ -70,16 +84,26 @@ class BaitEnergyTracker:
         if reading == self.current_bait:
             return 0
 
-        delta = 0
+        # Case 1: Bait decreased
         if reading < self.current_bait:
             drop = self.current_bait - reading
-            if drop <= self.max_single_drop:
+            if drop <= self.max_cast_drop:
                 self.energy_used += drop
-                delta = drop
-        # If reading > current_bait (bought bait) or huge drop (switched stack):
-        # ignore energy change and just update baseline to the new count.
-        self.current_bait = reading
-        return delta
+                self.current_bait = reading
+                return drop
+            if drop >= self.min_switch_drop and self._pending_count >= self.switch_confirm_reads:
+                # Switched to a smaller bait stack -> update baseline without adding energy
+                self.current_bait = reading
+            # Drops of 3..9 (e.g. 88 -> 83 OCR misread) are ignored completely
+            return 0
+
+        # Case 2: Bait increased
+        increase = reading - self.current_bait
+        if increase >= self.min_buy_increase and self._pending_count >= self.switch_confirm_reads:
+            # Real bait pack purchase or switch to a larger stack -> update baseline (+0 energy)
+            self.current_bait = reading
+        # Tiny increases (+1..+4 like 83 -> 84) are OCR glitches -> ignore so returning to 83 won't add +1!
+        return 0
 
 
 class SessionTracker:

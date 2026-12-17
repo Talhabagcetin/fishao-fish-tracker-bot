@@ -204,7 +204,7 @@ class TestSessionTracker(unittest.TestCase):
 
 class TestBaitEnergyTracker(unittest.TestCase):
     def test_decrements_count_energy_and_increases_ignored(self) -> None:
-        bt = BaitEnergyTracker(confirm_reads=2, max_single_drop=5)
+        bt = BaitEnergyTracker(confirm_reads=2)
         # Initial baseline: 50 baits (requires 2 reads)
         self.assertEqual(bt.update(50), 0)
         self.assertEqual(bt.update(50), 0)
@@ -216,12 +216,27 @@ class TestBaitEnergyTracker(unittest.TestCase):
         self.assertEqual(bt.update(50), 0)
         self.assertEqual(bt.energy_used, 0)
 
+        # Anti-overcount: 2-frame upward OCR glitch (50 -> 51 -> 50) MUST NOT add fake +1 energy!
+        self.assertEqual(bt.update(51), 0)
+        self.assertEqual(bt.update(51), 0)
+        self.assertEqual(bt.current_bait, 50)
+        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.energy_used, 0)
+
+        # Anti-overcount: 2-frame mid-drop OCR glitch (50 -> 45, e.g. 8->3 misread) MUST NOT add +5!
+        self.assertEqual(bt.update(45), 0)
+        self.assertEqual(bt.update(45), 0)
+        self.assertEqual(bt.current_bait, 50)
+        self.assertEqual(bt.energy_used, 0)
+
         # Cast 1: 50 -> 49 (confirmed on 2nd read) => +1 energy
         self.assertEqual(bt.update(49), 0)
         self.assertEqual(bt.update(49), 1)
         self.assertEqual(bt.energy_used, 1)
 
-        # Bought 100 more bait: 49 -> 149 => IGNORED (energy stays 1, baseline becomes 149)
+        # Bought 100 more bait: 49 -> 149 (3 stable reads) => IGNORED (energy stays 1, baseline becomes 149)
+        self.assertEqual(bt.update(149), 0)
         self.assertEqual(bt.update(149), 0)
         self.assertEqual(bt.update(149), 0)
         self.assertEqual(bt.current_bait, 149)
@@ -232,7 +247,8 @@ class TestBaitEnergyTracker(unittest.TestCase):
         self.assertEqual(bt.update(148), 1)
         self.assertEqual(bt.energy_used, 2)
 
-        # Switched to a smaller bait stack: 148 -> 20 (drop 128 > max_single_drop 5) => IGNORED!
+        # Switched to a smaller bait stack: 148 -> 20 (3 stable reads) => IGNORED!
+        self.assertEqual(bt.update(20), 0)
         self.assertEqual(bt.update(20), 0)
         self.assertEqual(bt.update(20), 0)
         self.assertEqual(bt.current_bait, 20)
