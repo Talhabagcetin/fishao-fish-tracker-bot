@@ -1820,11 +1820,10 @@ class StarTrackerOverlay:
                             self._last_error = str(exc)
 
                 # High-contrast pixel-diff gated bait polling:
-                # - Idle: check every 0.40s (catches empty/missed casts fast, ~0% CPU when static!)
-                # - Confirming a change / right after a catch: confirm in 0.12s (instant calculation!)
-                # Counts pixels that shifted sharply (>35 intensity) so even a single digit changing
-                # (e.g. 86 -> 85, ~20-40 pixels out of 8,000) ALWAYS triggers immediately.
-                bait_interval = 0.12 if bait_confirm_reads_left > 0 else 0.40
+                # - Idle: check every 0.25s (catches empty casts & bait purchases before next cast!)
+                # - Confirming a change / right after a catch: confirm in 0.10s (3 reads = resilient to 1 blurred frame)
+                # Cached bait OCR takes ~4.8ms, so this stays near-0% CPU while idle.
+                bait_interval = 0.10 if bait_confirm_reads_left > 0 else 0.25
                 if (
                     is_running
                     and bait_roi is not None
@@ -1844,7 +1843,7 @@ class StarTrackerOverlay:
                             changed = changed_pixels >= 10
                         if changed:
                             prev_bait_frame = bait_frame
-                            bait_confirm_reads_left = 2
+                            bait_confirm_reads_left = 3
                         if bait_confirm_reads_left > 0:
                             bait_confirm_reads_left -= 1
                             self._ocr_queue.put(("bait", bait_frame))
