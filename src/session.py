@@ -36,7 +36,7 @@ class BaitEnergyTracker:
     def __init__(
         self,
         confirm_reads: int = 2,
-        max_cast_drop: int = 2,
+        max_cast_drop: int = 1,
         min_buy_increase: int = 5,
         min_switch_drop: int = 10,
         switch_confirm_reads: int = 3,
