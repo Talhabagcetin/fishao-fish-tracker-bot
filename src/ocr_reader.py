@@ -252,15 +252,9 @@ class FishOCRReader:
 
     def __init__(self) -> None:
         self._engine = None
-        # Cached (x0, y0, x1, y1) of the bait number inside a full bait icon -> 45x faster (3ms vs 140ms)
-        self._bait_num_box: Optional[tuple[int, int, int, int]] = None
-        self._bait_src_shape: Optional[tuple[int, int]] = None
-        self._last_bait_det_ts: float = 0.0
 
     def reset_bait_box_cache(self) -> None:
-        self._bait_num_box = None
-        self._bait_src_shape = None
-        self._last_bait_det_ts = 0.0
+        pass
 
     def warmup(self) -> None:
         """Preload ONNX model on background thread so even the first catch is fast."""
@@ -340,52 +334,28 @@ class FishOCRReader:
         )
 
     def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:
-        """Read the current bait stack count (~3ms using cached number sub-box, auto-detects on first read)."""
+        """Read the current bait stack count cleanly from either a tight number crop or a full bait icon.
+
+        Uses full text detection on square bait icons (no brittle cached sub-box that clips
+        when digit count changes like 99 -> 100 or 10 -> 9).
+        """
         if bait_bgr is None or bait_bgr.size == 0:
             return None
         h, w = bait_bgr.shape[:2]
-        if self._bait_src_shape != (h, w):
-            self._bait_num_box = None
-            self._bait_src_shape = (h, w)
-
-        # Ultra-fast path (~3ms): if we already located the number box inside this bait icon,
-        # crop directly to it and run recognition-only (skipping 140ms DBNet detector!).
-        if self._bait_num_box is not None:
-            x0, y0, x1, y1 = self._bait_num_box
-            sub = bait_bgr[y0:y1, x0:x1]
-            if sub.size > 0:
-                if sub.shape[0] < 36 or sub.shape[1] < 48:
-                    sub = cv2.resize(sub, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-                self._ensure_engine()
-                rec_res, _ = self._engine.text_recognizer([sub])
-                if rec_res:
-                    val = parse_bait_count([str(rec_res[0][0])])
-                    if val is not None:
-                        return val
-
         img = bait_bgr
-        scale = 1.0
         if h < 48 or w < 64:
             img = cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-            scale = 2.0
 
         is_full_icon = h >= 42 and (h / max(1, w)) > 0.60
+        self._ensure_engine()
+
         if not is_full_icon:
-            self._ensure_engine()
             rec_res, _ = self._engine.text_recognizer([img])
             if rec_res:
                 val = parse_bait_count([str(rec_res[0][0])])
                 if val is not None:
                     return val
 
-        # Throttle DBNet fallback to once per 2s when the bait icon is temporarily covered (e.g. Alt-Tab)
-        now = time.monotonic()
-        if self._bait_num_box is not None and (now - self._last_bait_det_ts) < 2.0:
-            return None
-        self._last_bait_det_ts = now
-
-        # Locate the bait number box with DBNet once, then cache its bounding box for ~4ms future reads
-        self._ensure_engine()
         det_res, _ = self._engine(img)
         if not det_res:
             return None
@@ -393,16 +363,5 @@ class FishOCRReader:
             if len(item) >= 2 and item[1]:
                 val = parse_bait_count([str(item[1])])
                 if val is not None:
-                    try:
-                        pts = np.asarray(item[0], dtype=np.float32) / scale
-                        pad = 8
-                        bx0 = max(0, int(np.floor(pts[:, 0].min())) - pad)
-                        by0 = max(0, int(np.floor(pts[:, 1].min())) - pad)
-                        bx1 = min(w, int(np.ceil(pts[:, 0].max())) + pad)
-                        by1 = min(h, int(np.ceil(pts[:, 1].max())) + pad)
-                        if (bx1 - bx0) >= 8 and (by1 - by0) >= 8:
-                            self._bait_num_box = (bx0, by0, bx1, by1)
-                    except Exception:
-                        pass
                     return val
         return None

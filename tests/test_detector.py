@@ -204,53 +204,53 @@ class TestSessionTracker(unittest.TestCase):
 
 class TestBaitEnergyTracker(unittest.TestCase):
     def test_decrements_count_energy_and_increases_ignored(self) -> None:
-        bt = BaitEnergyTracker(confirm_reads=2)
+        bt = BaitEnergyTracker(confirm_reads=2, min_cast_interval_s=1.2)
         # Initial baseline: 50 baits (requires 2 reads)
-        self.assertEqual(bt.update(50), 0)
-        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.update(50, now=1.0), 0)
+        self.assertEqual(bt.update(50, now=1.5), 0)
         self.assertEqual(bt.current_bait, 50)
         self.assertEqual(bt.energy_used, 0)
 
         # Single-frame OCR glitch (48) followed by 50 -> ignored!
-        self.assertEqual(bt.update(48), 0)
-        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.update(48, now=2.0), 0)
+        self.assertEqual(bt.update(50, now=2.5), 0)
         self.assertEqual(bt.energy_used, 0)
 
         # Anti-overcount: 2-frame upward OCR glitch (50 -> 51 -> 50) MUST NOT add fake +1 energy!
-        self.assertEqual(bt.update(51), 0)
-        self.assertEqual(bt.update(51), 0)
+        self.assertEqual(bt.update(51, now=3.0), 0)
+        self.assertEqual(bt.update(51, now=3.5), 0)
         self.assertEqual(bt.current_bait, 50)
-        self.assertEqual(bt.update(50), 0)
-        self.assertEqual(bt.update(50), 0)
+        self.assertEqual(bt.update(50, now=4.0), 0)
+        self.assertEqual(bt.update(50, now=4.5), 0)
         self.assertEqual(bt.energy_used, 0)
 
         # Anti-overcount: 2-frame mid-drop OCR glitch (50 -> 45, e.g. 8->3 misread) MUST NOT add +5!
-        self.assertEqual(bt.update(45), 0)
-        self.assertEqual(bt.update(45), 0)
+        self.assertEqual(bt.update(45, now=5.0), 0)
+        self.assertEqual(bt.update(45, now=5.5), 0)
         self.assertEqual(bt.current_bait, 50)
         self.assertEqual(bt.energy_used, 0)
 
         # Cast 1: 50 -> 49 (confirmed on 2nd read) => +1 energy
-        self.assertEqual(bt.update(49), 0)
-        self.assertEqual(bt.update(49), 1)
+        self.assertEqual(bt.update(49, now=6.0), 0)
+        self.assertEqual(bt.update(49, now=6.5), 1)
         self.assertEqual(bt.energy_used, 1)
 
         # Bought 100 more bait: 49 -> 149 (3 stable reads) => IGNORED (energy stays 1, baseline becomes 149)
-        self.assertEqual(bt.update(149), 0)
-        self.assertEqual(bt.update(149), 0)
-        self.assertEqual(bt.update(149), 0)
+        self.assertEqual(bt.update(149, now=7.0), 0)
+        self.assertEqual(bt.update(149, now=7.5), 0)
+        self.assertEqual(bt.update(149, now=8.0), 0)
         self.assertEqual(bt.current_bait, 149)
         self.assertEqual(bt.energy_used, 1)
 
         # Cast 2 after buying bait: 149 -> 148 => +1 energy (total 2)
-        self.assertEqual(bt.update(148), 0)
-        self.assertEqual(bt.update(148), 1)
+        self.assertEqual(bt.update(148, now=9.0), 0)
+        self.assertEqual(bt.update(148, now=9.5), 1)
         self.assertEqual(bt.energy_used, 2)
 
         # Switched to a smaller bait stack: 148 -> 20 (3 stable reads) => IGNORED!
-        self.assertEqual(bt.update(20), 0)
-        self.assertEqual(bt.update(20), 0)
-        self.assertEqual(bt.update(20), 0)
+        self.assertEqual(bt.update(20, now=10.0), 0)
+        self.assertEqual(bt.update(20, now=10.5), 0)
+        self.assertEqual(bt.update(20, now=11.0), 0)
         self.assertEqual(bt.current_bait, 20)
         self.assertEqual(bt.energy_used, 2)
 

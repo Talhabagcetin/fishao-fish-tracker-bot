@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import difflib
 import json
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -40,12 +41,14 @@ class BaitEnergyTracker:
         min_buy_increase: int = 5,
         min_switch_drop: int = 10,
         switch_confirm_reads: int = 3,
+        min_cast_interval_s: float = 1.2,
     ) -> None:
         self.confirm_reads = max(1, confirm_reads)
         self.max_cast_drop = max(1, max_cast_drop)
         self.min_buy_increase = max(2, min_buy_increase)
         self.min_switch_drop = max(max_cast_drop + 1, min_switch_drop)
         self.switch_confirm_reads = max(self.confirm_reads, switch_confirm_reads)
+        self.min_cast_interval_s = max(0.0, min_cast_interval_s)
         self.reset()
 
     def reset(self) -> None:
@@ -53,6 +56,7 @@ class BaitEnergyTracker:
         self.energy_used: int = 0
         self._pending_val: Optional[int] = None
         self._pending_count: int = 0
+        self._last_cast_ts: float = 0.0
 
     def reset_baseline(self) -> None:
         """Reset only the bait baseline (e.g. when re-selecting ROI) while keeping energy_used."""
@@ -60,8 +64,8 @@ class BaitEnergyTracker:
         self._pending_val = None
         self._pending_count = 0
 
-    def update(self, reading: Optional[int]) -> int:
-        """Feed latest OCR bait count. Returns newly added energy delta (0 or >0)."""
+    def update(self, reading: Optional[int], now: Optional[float] = None) -> int:
+        """Feed latest OCR bait count. Returns newly added energy delta (0 or 1)."""
         if reading is None or reading < 0:
             self._pending_val = None
             self._pending_count = 0
@@ -84,12 +88,17 @@ class BaitEnergyTracker:
         if reading == self.current_bait:
             return 0
 
+        ts = time.monotonic() if now is None else now
+
         # Case 1: Bait decreased
         if reading < self.current_bait:
             drop = self.current_bait - reading
             if drop <= self.max_cast_drop:
+                if (ts - self._last_cast_ts) < self.min_cast_interval_s:
+                    return 0
                 self.energy_used += drop
                 self.current_bait = reading
+                self._last_cast_ts = ts
                 return drop
             if drop >= self.min_switch_drop and self._pending_count >= self.switch_confirm_reads:
                 # Switched to a smaller bait stack -> update baseline without adding energy

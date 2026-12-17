@@ -1816,13 +1816,12 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Unconditional fast bait polling every 0.35s (cached box OCR takes ~4.8ms = ~0.08% CPU).
-                # Removing pixel-diff gating guarantees 100% of bait decrements are seen, even when
-                # only a few pixels change on tiny single-digit bait numbers.
+                # Clean unconditional bait polling every 0.60s (1-thread DBNet, ~1.4% total CPU).
+                # No brittle sub-box clipping and no pixel-diff misses.
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= 0.35
+                    and (t0 - last_bait_poll) >= 0.60
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
