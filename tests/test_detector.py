@@ -14,6 +14,7 @@ from src.gear import GearCatalog
 from src.ocr_reader import CatchOCRResult
 from src.ocr_reader import (
     FishOCRReader,
+    _locate_bait_digits,
     get_official_star_rating,
     parse_bait_count,
     parse_exp,
@@ -402,6 +403,15 @@ def make_bait_icon(text: str, scale: float = 0.8) -> np.ndarray:
     return img
 
 
+def make_badge_icon(text: str, scale: float = 0.8) -> np.ndarray:
+    """91x102 icon with white digits (no outline) on an orange-red rounded badge."""
+    img = np.full((102, 91, 3), 60, np.uint8)
+    cv2.rectangle(img, (20, 62), (84, 100), (40, 70, 225), -1)
+    cv2.rectangle(img, (20, 62), (84, 100), (30, 50, 170), 1)
+    cv2.putText(img, text, (28, 91), cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2)
+    return img
+
+
 class TestBaitCountReader(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -412,6 +422,20 @@ class TestBaitCountReader(unittest.TestCase):
         for text in ["8", "47", "100", "10", "99", "999"]:
             with self.subTest(text=text):
                 self.assertEqual(self.reader.read_bait_count(make_bait_icon(text)), int(text))
+
+    def test_reads_white_digits_on_red_badge(self) -> None:
+        for text in ["8", "77", "477", "100"]:
+            with self.subTest(text=text):
+                img = make_badge_icon(text)
+                self.assertIsNotNone(_locate_bait_digits(img))
+                self.assertEqual(self.reader.read_bait_count(img), int(text))
+
+    def test_real_fixture_477(self) -> None:
+        path = Path(__file__).parent / "fixtures" / "bait_477_real.png"
+        img = cv2.imread(str(path))
+        self.assertIsNotNone(img)
+        self.assertIsNotNone(_locate_bait_digits(img))
+        self.assertEqual(self.reader.read_bait_count(img), 477)
 
     def test_det_limits_restored_after_read(self) -> None:
         op = self.reader._engine.text_detector.preprocess_op[0]

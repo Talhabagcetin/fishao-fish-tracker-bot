@@ -255,10 +255,10 @@ _EXP_DET_LIMIT = ("min", 200)
 
 
 def _locate_bait_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
-    """Find FISHAO's white, dark-outlined bait number inside an icon and return an upscaled tight crop.
+    """Find FISHAO's white bait number (dark outline or coloured badge) inside an icon and return an upscaled tight crop.
 
     Pure OpenCV (~0.3ms): bright low-saturation mask -> connected components of digit-like size that
-    are rimmed by dark outline pixels -> one horizontal run of similar-height glyphs -> padded union box.
+    are rimmed by non-white pixels (dark outline or red/orange badge) -> one horizontal run of similar-height glyphs -> padded union box.
     """
     h, w = bgr.shape[:2]
     if h < 20 or w < 20:
@@ -269,7 +269,8 @@ def _locate_bait_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     if n <= 1:
         return None
-    dark = mx < 90
+    # Ring = clearly not white (dark outline OR saturated badge colour); the glyph mask already needs mn>=185.
+    dark = mn < 150
     kernel = np.ones((3, 3), np.uint8)
     glyphs: list[tuple[int, int, int, int, int]] = []  # x, y, w, h, area
     for i in range(1, n):
