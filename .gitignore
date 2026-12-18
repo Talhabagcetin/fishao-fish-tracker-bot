@@ -21,3 +21,6 @@ dist/
 # IDE
 .vscode/
 .idea/
+
+# Failed-OCR debug crops
+debug_failed/

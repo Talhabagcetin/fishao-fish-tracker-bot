@@ -7,9 +7,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from src.catch_logic import resolve_catch, save_failed_crops
 from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.gear import GearCatalog
+from src.ocr_reader import CatchOCRResult
 from src.ocr_reader import (
     FishOCRReader,
     get_official_star_rating,
@@ -147,6 +149,78 @@ class TestCatchStateMachine(unittest.TestCase):
         # Next real catch IS counted
         self.assertIsNone(sm.update(4, now=3.0))
         self.assertEqual(sm.update(4, now=3.1), 4)
+
+
+class TestConfirmPathFlag(unittest.TestCase):
+    def test_settle_path_sets_flag_true(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.1, reset_seconds=0.1, min_presence_seconds=0.025)
+        sm.update(3, now=0.0)
+        self.assertEqual(sm.update(3, now=0.2), 3)
+        self.assertTrue(sm.last_confirm_settled)
+
+    def test_fast_close_sets_flag_false(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.5, reset_seconds=0.1, min_presence_seconds=0.025)
+        sm.update(2, now=0.0)
+        self.assertEqual(sm.update(0, now=0.05), 2)
+        self.assertFalse(sm.last_confirm_settled)
+
+    def test_flag_updates_between_catches(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.1, reset_seconds=0.1, min_presence_seconds=0.025)
+        sm.update(1, now=0.0)
+        sm.update(1, now=0.2)
+        self.assertTrue(sm.last_confirm_settled)
+        sm.update(0, now=1.0)
+        sm.update(0, now=1.2)
+        sm.update(4, now=2.0)
+        self.assertEqual(sm.update(0, now=2.05), 4)
+        self.assertFalse(sm.last_confirm_settled)
+
+
+class TestResolveCatch(unittest.TestCase):
+    @staticmethod
+    def _reader(verified_ids):
+        def read(name, exp):
+            ok = name is not None and id(name) in verified_ids
+            return CatchOCRResult(
+                fish_name="Goby" if ok else "", exp=10 if ok else 0, is_catch_popup=ok,
+                official_stars=None,
+            )
+        return read
+
+    def test_latest_preferred(self) -> None:
+        a, b = np.zeros((2, 2, 3), np.uint8), np.ones((2, 2, 3), np.uint8)
+        d = resolve_catch(3, [(a, a), (b, b)], self._reader({id(a), id(b)}), strong=False)
+        self.assertTrue(d.record)
+        self.assertEqual((d.fish_name, d.exp, d.stars), ("Goby", 10, 3))
+
+    def test_falls_back_to_early(self) -> None:
+        a, b = np.zeros((2, 2, 3), np.uint8), np.ones((2, 2, 3), np.uint8)
+        d = resolve_catch(2, [(a, a), (b, b)], self._reader({id(b)}), strong=False)
+        self.assertTrue(d.record)
+        self.assertFalse(d.stars_only)
+
+    def test_strong_failure_records_stars_only(self) -> None:
+        a = np.zeros((2, 2, 3), np.uint8)
+        d = resolve_catch(4, [(a, a), (a, a)], self._reader(set()), strong=True)
+        self.assertTrue(d.record)
+        self.assertTrue(d.stars_only)
+        self.assertTrue(d.verification_failed)
+        self.assertEqual((d.stars, d.fish_name, d.exp), (4, "", 0))
+
+    def test_weak_failure_dropped(self) -> None:
+        a = np.zeros((2, 2, 3), np.uint8)
+        d = resolve_catch(4, [(a, a), (None, None)], self._reader(set()), strong=False)
+        self.assertFalse(d.record)
+        self.assertTrue(d.verification_failed)
+
+    def test_save_failed_crops_keeps_newest_20(self) -> None:
+        img = np.full((4, 4, 3), 200, np.uint8)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "debug_failed"
+            for _ in range(15):
+                save_failed_crops(out, [(img, img), (img, img)], keep=20)
+            self.assertLessEqual(len(list(out.glob("*.png"))), 20)
+            self.assertGreater(len(list(out.glob("*.png"))), 0)
 
 
 class TestSessionTracker(unittest.TestCase):

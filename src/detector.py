@@ -160,6 +160,9 @@ class CatchStateMachine:
         self._first_seen_at: Optional[float] = None
         self._stable_since: Optional[float] = None
         self._zero_since: Optional[float] = None
+        # True if the last confirmation came from the settle path (stars still visible),
+        # False if it came from the fast-close path (popup vanished before settling).
+        self.last_confirm_settled: bool = False
 
     def reset(self) -> None:
         self.state = TrackerState.IDLE
@@ -207,6 +210,8 @@ class CatchStateMachine:
                 ):
                     confirmed = self._peak_stars
                 self.reset()
+                if confirmed is not None:
+                    self.last_confirm_settled = False
                 return confirmed
 
             if stars > self._peak_stars:
@@ -221,6 +226,7 @@ class CatchStateMachine:
                 confirmed = self._peak_stars
                 self.state = TrackerState.RECORDED
                 self._zero_since = None
+                self.last_confirm_settled = True
                 return confirmed
             return None
 

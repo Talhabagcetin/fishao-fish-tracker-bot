@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 from .capture import ScreenCapturer
+from .catch_logic import resolve_catch, save_failed_crops
 from .config import AppConfig, ROI
 from .detector import (
     CatchStateMachine,
@@ -23,6 +24,7 @@ from .detector import (
 from .gear import GearCatalog
 from .i18n import tr
 from .ocr_reader import FishOCRReader
+from .paths import app_runtime_dir
 from .prices import FishPriceService
 from .roi_selector import ROISelector
 from .session import SessionTracker
@@ -1423,12 +1425,17 @@ class StarTrackerOverlay:
             last = self.session.last_event
             summary = self.session.fish_summary()
 
+        bars_key = (total, tuple(counts[s] for s in (5, 4, 3, 2, 1)))
+        redraw_bars = bars_key != getattr(self, "_last_bars_key", None)
+        self._last_bars_key = bars_key
         for star in (5, 4, 3, 2, 1):
             cnt = counts[star]
             pct = (cnt / total * 100.0) if total > 0 else 0.0
             self._count_labels[star].configure(text=str(cnt))
             self._pct_labels[star].configure(text=f"{pct:3.0f}%")
 
+            if not redraw_bars:
+                continue
             canvas = self._bar_canvases[star]
             canvas.delete("all")
             fill_w = int(round(self._bar_width * (cnt / total))) if total > 0 else 0
@@ -1489,8 +1496,12 @@ class StarTrackerOverlay:
                 fg=GOLD if last.is_shiny else STAR_TIER_COLORS.get(last.stars, TEXT_MAIN),
             )
 
-        scroll_pos = self.fish_listbox.yview()[0]
-        self.fish_listbox.delete(0, tk.END)
+        list_key = (tuple(summary), lang, self.config.popup_roi is None)
+        rebuild_list = list_key != getattr(self, "_last_list_key", None)
+        self._last_list_key = list_key
+        scroll_pos = self.fish_listbox.yview()[0] if rebuild_list else 0.0
+        if rebuild_list:
+            self.fish_listbox.delete(0, tk.END)
         unique_species = len({item[0] for item in summary})
         self.lbl_fish_header.configure(
             text=tr(lang, "fish_list_header", n=unique_species)
@@ -1498,7 +1509,9 @@ class StarTrackerOverlay:
             else tr(lang, "fish_list_empty_header")
         )
 
-        if not summary:
+        if not rebuild_list:
+            pass
+        elif not summary:
             hint = (
                 tr(lang, "fish_hint_no_roi")
                 if self.config.popup_roi is None
@@ -1728,6 +1741,9 @@ class StarTrackerOverlay:
         capturer = ScreenCapturer()
         pending_name_frame: Optional[np.ndarray] = None
         pending_exp_frame: Optional[np.ndarray] = None
+        latest_name_frame: Optional[np.ndarray] = None
+        latest_exp_frame: Optional[np.ndarray] = None
+        last_crop_refresh = 0.0
         prev_stars_sample: Optional[np.ndarray] = None
         last_effective_stars = 0
         last_bait_poll = 0.0
@@ -1776,16 +1792,53 @@ class StarTrackerOverlay:
                                 and name_roi is not None
                                 and exp_roi is not None
                             ):
+                                # Early backup crops (popup may still be animating in)
                                 pending_name_frame = capturer.grab_bgr(name_roi).copy()
                                 pending_exp_frame = capturer.grab_bgr(exp_roi).copy()
+                                latest_name_frame = pending_name_frame
+                                latest_exp_frame = pending_exp_frame
+                                last_crop_refresh = t0
+                            elif (
+                                is_running
+                                and effective_stars > 0
+                                and pending_name_frame is not None
+                                and name_roi is not None
+                                and exp_roi is not None
+                                and (t0 - last_crop_refresh) >= 0.10
+                            ):
+                                # Low-rate refresh so a fast close still has a recent, settled frame
+                                latest_name_frame = capturer.grab_bgr(name_roi).copy()
+                                latest_exp_frame = capturer.grab_bgr(exp_roi).copy()
+                                last_crop_refresh = t0
 
                             if is_running:
                                 confirmed = self.state_machine.update(effective_stars)
                                 if confirmed is not None:
+                                    settled = self.state_machine.last_confirm_settled
+                                    if (
+                                        settled
+                                        and effective_stars > 0
+                                        and pending_name_frame is not None
+                                        and name_roi is not None
+                                        and exp_roi is not None
+                                    ):
+                                        # Normal settled case: popup is fully drawn, grab fresh crops
+                                        latest_name_frame = capturer.grab_bgr(name_roi).copy()
+                                        latest_exp_frame = capturer.grab_bgr(exp_roi).copy()
                                     if pending_name_frame is not None or pending_exp_frame is not None:
-                                        # Verify via fast OCR before recording -> 0% false positives
+                                        # Verify via fast OCR before recording -> 0% false positives.
+                                        # strong = settled path AND green FISHDEX guard configured+passed.
+                                        strong = settled and guard_roi is not None
                                         self._ocr_queue.put(
-                                            ("catch", confirmed, pending_name_frame, pending_exp_frame)
+                                            (
+                                                "catch",
+                                                confirmed,
+                                                latest_name_frame,
+                                                latest_exp_frame,
+                                                pending_name_frame,
+                                                pending_exp_frame,
+                                                strong,
+                                            )
                                         )
                                     else:
                                         # Stars-only mode (no popup_roi configured)
@@ -1797,12 +1850,16 @@ class StarTrackerOverlay:
                                         last_bait_poll = t0 - 0.30
                                     pending_name_frame = None
                                     pending_exp_frame = None
+                                    latest_name_frame = None
+                                    latest_exp_frame = None
                                 elif (
                                     effective_stars == 0
                                     and self.state_machine.state == TrackerState.IDLE
                                 ):
                                     pending_name_frame = None
                                     pending_exp_frame = None
+                                    latest_name_frame = None
+                                    latest_exp_frame = None
 
                             if cal_open and result is not None:
                                 preview_result = DetectionResult(
@@ -1846,7 +1903,15 @@ class StarTrackerOverlay:
                     except Exception:
                         pass
 
-                interval_s = max(0.012, self.config.detector.poll_interval_ms / 1000.0)
+                # Adaptive rate: full speed while a popup is visible/pending or calibrating,
+                # ~35 FPS while idle (min_presence_seconds is 25 ms, so never go slower than 28 ms).
+                active_s = max(0.012, self.config.detector.poll_interval_ms / 1000.0)
+                busy = (
+                    cal_open
+                    or last_effective_stars > 0
+                    or self.state_machine.state == TrackerState.PENDING
+                )
+                interval_s = active_s if busy else max(active_s, 0.028)
                 elapsed = time.perf_counter() - t0
                 sleep_time = interval_s - elapsed
                 if sleep_time > 0:
@@ -1872,18 +1937,20 @@ class StarTrackerOverlay:
             kind = item[0]
             try:
                 if kind == "catch":
-                    _, stars, name_frame, exp_frame = item
-                    res = reader.read_catch_verified(name_frame, exp_frame)
-                    if not res.is_catch_popup:
+                    _, stars, latest_name, latest_exp, early_name, early_exp, strong = item
+                    pairs = [(latest_name, latest_exp), (early_name, early_exp)]
+                    decision = resolve_catch(stars, pairs, reader.read_catch_verified, strong)
+                    if decision.verification_failed:
+                        save_failed_crops(app_runtime_dir() / "debug_failed", pairs)
+                    if not decision.record:
                         continue
-                    final_stars = res.official_stars if res.official_stars is not None else stars
                     with self._session_lock:
                         self.session.record_catch(
-                            stars=final_stars,
+                            stars=decision.stars,
                             source="auto",
-                            fish_name=res.fish_name,
-                            exp=res.exp,
-                            is_shiny=res.is_shiny,
+                            fish_name=decision.fish_name,
+                            exp=decision.exp,
+                            is_shiny=decision.is_shiny,
                         )
                     self._ui_dirty.set()
                 elif kind == "reset_bait_cache":
@@ -1929,7 +1996,7 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            ui_interval_ms = 33
+            ui_interval_ms = 40 if self._cal_open else 80
             self.root.after(ui_interval_ms, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
