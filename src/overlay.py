@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import queue
+import sys
 import threading
 import time
 import tkinter as tk
@@ -862,6 +863,20 @@ class PricesWindow:
             if self.win.winfo_width() < desired_w:
                 h = max(470, self.win.winfo_height())
                 self.win.geometry(f"{desired_w}x{h}")
+
+
+def _set_current_thread_lowest_priority() -> None:
+    """Lower only the calling thread's priority (Windows); never raises."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentThread.restype = ctypes.c_void_p
+        k32.SetThreadPriority(ctypes.c_void_p(k32.GetCurrentThread()), -2)  # THREAD_PRIORITY_LOWEST
+    except Exception:
+        pass
 
 
 class StarTrackerOverlay:
@@ -2048,6 +2063,11 @@ class StarTrackerOverlay:
     def _ocr_worker(self) -> None:
         """Async OCR verifier (~17ms) that records catches and bait energy under lock."""
         reader = FishOCRReader()
+        _set_current_thread_lowest_priority()
+        # Let the window appear before the ~300ms model load; queued items wait (FIFO) and the
+        # engine would load lazily on first use anyway.
+        if self._stop_event.wait(1.5):
+            return
         try:
             reader.warmup()
         except Exception:
@@ -2102,6 +2122,10 @@ class StarTrackerOverlay:
             except Exception as exc:
                 with self._state_lock:
                     self._last_error = f"OCR: {exc}"
+            finally:
+                if kind == "catch":
+                    # Don't peg a weak core with back-to-back heavy jobs.
+                    time.sleep(0.02)
 
     def _schedule_ui_sync(self) -> None:
         if self._ui_dirty.is_set():

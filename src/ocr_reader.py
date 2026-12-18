@@ -223,6 +223,14 @@ def _preprocess_gold_text(bgr: np.ndarray, pad: int = 10, stretch_x: float = 1.0
     return cropped
 
 
+def _has_gold_text(bgr: np.ndarray, min_pixels: int = 10) -> bool:
+    """Cheap check: does the crop contain any gold/bright popup-text pixels?"""
+    if bgr is None or bgr.size == 0:
+        return False
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    return int(cv2.countNonZero(cv2.inRange(hsv, _GOLD_TEXT_LOWER, _GOLD_TEXT_UPPER))) >= min_pixels
+
+
 _ORT_PATCHED = False
 
 
@@ -241,6 +249,12 @@ def _enforce_single_thread_onnx() -> None:
             opts.intra_op_num_threads = 1
             opts.inter_op_num_threads = 1
             opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            # No busy-wait spinning: idle ORT threads must not burn CPU on weak machines.
+            for key in ("session.intra_op.allow_spinning", "session.inter_op.allow_spinning"):
+                try:
+                    opts.add_session_config_entry(key, "0")
+                except Exception:
+                    pass
             return opts
 
         ort.SessionOptions = _single_thread_opts
@@ -354,37 +368,34 @@ class FishOCRReader:
         exp_bgr: Optional[np.ndarray],
     ) -> CatchOCRResult:
         """Read fish name & EXP and verify the frame actually came from a FISHAO catch popup."""
-        batch: list[np.ndarray] = []
-        name_idx: Optional[int] = None
-        exp_idx: Optional[int] = None
-
-        if name_bgr is not None and name_bgr.size > 0:
-            name_idx = len(batch)
-            batch.append(_preprocess_gold_text(name_bgr, pad=12, stretch_x=1.25))
-        if exp_bgr is not None and exp_bgr.size > 0:
-            exp_idx = len(batch)
-            batch.append(_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15))
-
-        if not batch:
+        has_name = name_bgr is not None and name_bgr.size > 0
+        has_exp = exp_bgr is not None and exp_bgr.size > 0
+        if not has_name and not has_exp:
             return CatchOCRResult(fish_name="", exp=0, is_catch_popup=False)
 
         self._ensure_engine()
-        rec_res, _ = self._engine.text_recognizer(batch)
-
+        # Separate calls: batching pads the short EXP crop to the wide name crop's width (~2x slower).
         name_lines: list[str] = []
         exp_lines: list[str] = []
-        if rec_res:
-            if name_idx is not None and name_idx < len(rec_res):
-                name_lines.append(str(rec_res[name_idx][0]))
-            if exp_idx is not None and exp_idx < len(rec_res):
-                exp_lines.append(str(rec_res[exp_idx][0]))
+        if has_name:
+            rec_res, _ = self._engine.text_recognizer(
+                [_preprocess_gold_text(name_bgr, pad=12, stretch_x=1.25)]
+            )
+            if rec_res:
+                name_lines.append(str(rec_res[0][0]))
+        if has_exp:
+            rec_res, _ = self._engine.text_recognizer(
+                [_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15)]
+            )
+            if rec_res:
+                exp_lines.append(str(rec_res[0][0]))
 
         fish_name, is_shiny = parse_fish_name_and_shiny(name_lines)
         exp = parse_exp(exp_lines)
 
         # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
         # run text detection on the tiny EXP crop so EXP is never dropped.
-        if exp == 0 and exp_bgr is not None and exp_bgr.size > 0:
+        if exp == 0 and has_exp and _has_gold_text(exp_bgr):
             det_res = self._detect_small(exp_bgr, *_EXP_DET_LIMIT)
             if det_res:
                 det_lines = [str(item[1]) for item in det_res if len(item) >= 2 and item[1]]

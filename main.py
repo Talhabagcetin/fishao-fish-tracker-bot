@@ -20,8 +20,22 @@ def _enable_windows_dpi_awareness() -> None:
             pass
 
 
+def _lower_process_priority() -> None:
+    """Run below the game so the tracker never competes for CPU (Windows only)."""
+    if sys.platform != "win32":
+        return
+    try:
+        BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.SetPriorityClass(ctypes.c_void_p(kernel32.GetCurrentProcess()), BELOW_NORMAL_PRIORITY_CLASS)
+    except Exception:
+        pass
+
+
 def main() -> None:
     _enable_windows_dpi_awareness()
+    _lower_process_priority()
     try:
         import cv2
 
