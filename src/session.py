@@ -31,7 +31,11 @@ class BaitEnergyTracker:
       `confirm_reads` consecutive identical reads.
     - Tiny upward flickers (+1..+4, e.g. OCR reading 83 as 84 then back to 83) are ignored
       because FISHAO bait packs are always bought in >=5 packs; prevents fake +1 energy!
-    - Mid-size impossible drops (-3..-9, e.g. OCR reading 88 as 83) are ignored as glitches.
+    - Mid-size drops (-2..-9, e.g. OCR reading 88 as 83) are ignored as glitches, unless the same
+      reading stays stable for `sustained_drop_reads` reads: then a cast was really missed (icon
+      covered/unreadable), so the baseline resyncs and exactly +1 energy is added (never more).
+    - A 1-drop rejected by the cast cooldown is not lost: the baseline stays put, so the next
+      confirmed read after the cooldown counts it.
     - Real bait purchases (increase >= 5) or stack switches (drop >= 10) require 3 stable reads
       to update the baseline with +0 energy.
     """
@@ -44,6 +48,7 @@ class BaitEnergyTracker:
         min_switch_drop: int = 10,
         switch_confirm_reads: int = 3,
         min_cast_interval_s: float = 1.2,
+        sustained_drop_reads: int = 6,
     ) -> None:
         self.confirm_reads = max(1, confirm_reads)
         self.max_cast_drop = max(1, max_cast_drop)
@@ -51,6 +56,7 @@ class BaitEnergyTracker:
         self.min_switch_drop = max(max_cast_drop + 1, min_switch_drop)
         self.switch_confirm_reads = max(self.confirm_reads, switch_confirm_reads)
         self.min_cast_interval_s = max(0.0, min_cast_interval_s)
+        self.sustained_drop_reads = max(self.switch_confirm_reads, sustained_drop_reads)
         self.reset()
 
     def reset(self) -> None:
@@ -105,7 +111,14 @@ class BaitEnergyTracker:
             if drop >= self.min_switch_drop and self._pending_count >= self.switch_confirm_reads:
                 # Switched to a smaller bait stack -> update baseline without adding energy
                 self.current_bait = reading
-            # Drops of 3..9 (e.g. 88 -> 83 OCR misread) are ignored completely
+                return 0
+            if drop < self.min_switch_drop and self._pending_count >= self.sustained_drop_reads:
+                # Stable 2..9 drop: a cast was missed -> resync, strictly +1 energy
+                self.energy_used += 1
+                self.current_bait = reading
+                self._last_cast_ts = ts
+                return 1
+            # Short-lived drops of 2..9 (e.g. 88 -> 83 OCR misread) are ignored
             return 0
 
         # Case 2: Bait increased

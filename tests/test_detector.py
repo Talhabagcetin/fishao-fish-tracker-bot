@@ -11,6 +11,7 @@ from src.config import DetectorConfig
 from src.detector import CatchStateMachine, StarDetector, TrackerState, is_fishdex_button_visible
 from src.gear import GearCatalog
 from src.ocr_reader import (
+    FishOCRReader,
     get_official_star_rating,
     parse_bait_count,
     parse_exp,
@@ -254,6 +255,62 @@ class TestBaitEnergyTracker(unittest.TestCase):
         self.assertEqual(bt.current_bait, 20)
         self.assertEqual(bt.energy_used, 2)
 
+    def _confirmed(self, bt: BaitEnergyTracker, val: int, t: float, n: int, dt: float = 0.3) -> int:
+        """Feed `n` identical reads spaced `dt` apart; return total energy added."""
+        return sum(bt.update(val, now=t + i * dt) for i in range(n))
+
+    def test_sustained_2_to_9_drop_resyncs_with_single_energy(self) -> None:
+        bt = BaitEnergyTracker()
+        self._confirmed(bt, 50, 1.0, 3)
+        # One cast was missed (icon covered): real count is 48 and stays 48
+        added = self._confirmed(bt, 48, 10.0, 12)
+        self.assertEqual(added, 1)  # strictly +1, never +2
+        self.assertEqual(bt.current_bait, 48)
+        self.assertEqual(bt.energy_used, 1)
+        # Deadlock fix: the next cast (47) now counts
+        self.assertEqual(self._confirmed(bt, 47, 20.0, 3), 1)
+        self.assertEqual(bt.energy_used, 2)
+
+    def test_short_glitches_and_flickers_still_ignored(self) -> None:
+        # 83 <-> 84 flicker (upward +1) never adds energy
+        bt = BaitEnergyTracker()
+        self._confirmed(bt, 83, 1.0, 3)
+        for i, v in enumerate([84, 84, 83, 83, 84, 84, 83, 83]):
+            self.assertEqual(bt.update(v, now=5.0 + i * 0.3), 0)
+        # Glitch 88 -> 83 for only 2..5 reads
+        bt = BaitEnergyTracker()
+        self._confirmed(bt, 88, 1.0, 3)
+        self.assertEqual(self._confirmed(bt, 83, 5.0, 5), 0)
+        self.assertEqual(self._confirmed(bt, 88, 7.0, 3), 0)
+        self.assertEqual((bt.current_bait, bt.energy_used), (88, 0))
+        # A None read breaks the sustained run
+        bt = BaitEnergyTracker()
+        self._confirmed(bt, 50, 1.0, 3)
+        self._confirmed(bt, 48, 5.0, 5)
+        bt.update(None, now=7.0)
+        self.assertEqual(self._confirmed(bt, 48, 8.0, 5), 0)
+
+    def test_purchase_and_switch_still_zero_energy(self) -> None:
+        bt = BaitEnergyTracker()
+        self._confirmed(bt, 50, 1.0, 3)
+        self.assertEqual(self._confirmed(bt, 150, 5.0, 10), 0)
+        self.assertEqual(bt.current_bait, 150)
+        self.assertEqual(self._confirmed(bt, 20, 20.0, 10), 0)
+        self.assertEqual((bt.current_bait, bt.energy_used), (20, 0))
+
+    def test_cooldown_rejected_drop_is_counted_after_cooldown(self) -> None:
+        bt = BaitEnergyTracker(min_cast_interval_s=1.2)
+        self._confirmed(bt, 50, 1.0, 3)
+        self.assertEqual(self._confirmed(bt, 49, 5.0, 2), 1)  # counted at t=5.3
+        # Next cast 0.6s later: rejected by cooldown, baseline kept
+        self.assertEqual(bt.update(48, now=5.6), 0)
+        self.assertEqual(bt.update(48, now=5.9), 0)
+        self.assertEqual(bt.current_bait, 49)
+        # Cached/confirm reads keep coming; counted once the cooldown is over
+        self.assertEqual(bt.update(48, now=6.2), 0)
+        self.assertEqual(bt.update(48, now=6.6), 1)
+        self.assertEqual((bt.current_bait, bt.energy_used), (48, 2))
+
     def test_parse_bait_count(self) -> None:
         self.assertEqual(parse_bait_count(["86"]), 86)
         self.assertEqual(parse_bait_count(["x42"]), 42)
@@ -261,6 +318,39 @@ class TestBaitEnergyTracker(unittest.TestCase):
         self.assertEqual(parse_bait_count(["1O"]), 10)
         self.assertIsNone(parse_bait_count(["O"]))
         self.assertIsNone(parse_bait_count(["no digits"]))
+
+
+def make_bait_icon(text: str, scale: float = 0.8) -> np.ndarray:
+    """91x102 mid-gray bait icon with white digits and a black outline (FISHAO counter style)."""
+    img = np.full((102, 91, 3), 60, np.uint8)
+    cv2.putText(img, text, (30, 95), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), 5)
+    cv2.putText(img, text, (30, 95), cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2)
+    return img
+
+
+class TestBaitCountReader(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.reader = FishOCRReader()
+        cls.reader.warmup()
+
+    def test_reads_1_2_3_digit_counts_from_icon(self) -> None:
+        for text in ["8", "47", "100", "10", "99", "999"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.reader.read_bait_count(make_bait_icon(text)), int(text))
+
+    def test_det_limits_restored_after_read(self) -> None:
+        op = self.reader._engine.text_detector.preprocess_op[0]
+        before = (op.limit_type, op.limit_side_len)
+        # Non-white digits skip the locator and force the small-limit DBNet fallback
+        img = np.full((102, 91, 3), 60, np.uint8)
+        cv2.putText(img, "47", (30, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 5)
+        cv2.putText(img, "47", (30, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (150, 150, 150), 2)
+        self.assertEqual(self.reader.read_bait_count(img), 47)
+        self.assertEqual((op.limit_type, op.limit_side_len), before)
+
+    def test_empty_icon_returns_none(self) -> None:
+        self.assertIsNone(self.reader.read_bait_count(np.full((102, 91, 3), 60, np.uint8)))
 
 
 class TestOCRParsers(unittest.TestCase):
