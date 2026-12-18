@@ -112,6 +112,17 @@ class TestCatchStateMachine(unittest.TestCase):
         self.assertIsNone(sm.update(5, now=12.0))
         self.assertEqual(sm.update(5, now=12.45), 5)
 
+    def test_reset_with_popup_open_records_exactly_once(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.40, reset_seconds=0.50)
+        # Popup seen before ROI re-selection -> RECORDED (stale)
+        sm.update(3, now=0.0)
+        self.assertEqual(sm.update(3, now=0.5), 3)
+        self.assertEqual(sm.state, TrackerState.RECORDED)
+        # User re-selects the box: reset while the same popup is still open
+        sm.reset()
+        results = [sm.update(3, now=1.0 + 0.1 * i) for i in range(10)]
+        self.assertEqual([r for r in results if r is not None], [3])
+
     def test_ultra_fast_popup_close_still_records_catch(self) -> None:
         sm = CatchStateMachine(
             settle_seconds=0.08,

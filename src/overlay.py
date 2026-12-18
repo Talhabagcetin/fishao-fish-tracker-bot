@@ -909,6 +909,8 @@ class StarTrackerOverlay:
         self._cal_open: bool = False
         self._stop_event = threading.Event()
         self._state_lock = threading.Lock()
+        # Bumped whenever the user re-selects the catch box; capture worker drops stale crops/state
+        self._roi_epoch = 0
         self._session_lock = threading.Lock()
         self._ui_dirty = threading.Event()
         self._ocr_queue: queue.Queue[Optional[tuple]] = queue.Queue()
@@ -1644,6 +1646,8 @@ class StarTrackerOverlay:
                 self.config.set_popup_roi(popup)
                 self._anchor_group("popup")
                 self.config.save()
+                self.state_machine.reset()
+                self._roi_epoch += 1
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -1699,6 +1703,8 @@ class StarTrackerOverlay:
                 self.config.roi = roi
                 self._anchor_group("popup")
                 self.config.save()
+                self.state_machine.reset()
+                self._roi_epoch += 1
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -1819,6 +1825,7 @@ class StarTrackerOverlay:
         latest_name_frame: Optional[np.ndarray] = None
         latest_exp_frame: Optional[np.ndarray] = None
         last_crop_refresh = 0.0
+        seen_epoch = self._roi_epoch
         prev_stars_sample: Optional[np.ndarray] = None
         last_effective_stars = 0
         last_bait_poll = 0.0
@@ -1833,6 +1840,16 @@ class StarTrackerOverlay:
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
+
+                if self._roi_epoch != seen_epoch:
+                    # Catch box re-selected: forget crops/samples taken for the old ROI
+                    seen_epoch = self._roi_epoch
+                    pending_name_frame = None
+                    pending_exp_frame = None
+                    latest_name_frame = None
+                    latest_exp_frame = None
+                    prev_stars_sample = None
+                    last_effective_stars = 0
 
                 # Poll the game window ~2x/s (cheap ctypes calls); each area group has its own anchor.
                 if t0 - last_game_poll >= 0.5:
