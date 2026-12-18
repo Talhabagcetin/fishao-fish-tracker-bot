@@ -5,7 +5,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Optional
 
-DEFAULT_CONFIG_PATH = Path("config.json")
+from .paths import app_runtime_dir
+
+DEFAULT_CONFIG_PATH = app_runtime_dir() / "config.json"
 
 
 @dataclass

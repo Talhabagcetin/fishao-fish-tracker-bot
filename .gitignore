@@ -11,6 +11,12 @@ config.json
 sessions/
 debug_captures/
 data/prices_cache.json
+prices_cache.json
+
+# PyInstaller build outputs
+build/
+dist/
+*.spec
 
 # IDE
 .vscode/

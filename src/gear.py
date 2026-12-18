@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-_GEAR_PATH = Path(__file__).resolve().parent.parent / "data" / "gear_catalog.json"
+from .paths import bundle_data_dir
+
+_GEAR_PATH = bundle_data_dir() / "gear_catalog.json"
 
 
 @dataclass

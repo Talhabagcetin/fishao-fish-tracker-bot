@@ -8,9 +8,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
-_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-_CATALOG_PATH = _DATA_DIR / "fishdex_catalog.json"
-_CACHE_PATH = _DATA_DIR / "prices_cache.json"
+from .paths import app_runtime_dir, bundle_data_dir
+
+_CATALOG_PATH = bundle_data_dir() / "fishdex_catalog.json"
+_CACHE_PATH = app_runtime_dir() / "prices_cache.json"
 _MARKET_DATA_URL = "https://www.fishao.net/wiki/market/__data.json"
 _MARKET_RESET_OFFSET = timedelta(hours=0, minutes=5)  # 00:05 UTC (03:05 TR) safety buffer
 

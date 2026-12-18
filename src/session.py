@@ -9,6 +9,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+from .paths import app_runtime_dir
+
 
 @dataclass
 class CatchEvent:
@@ -119,7 +121,8 @@ class SessionTracker:
     """Tracks 1-5 star fish counts, fish names, EXP, and catch history for a single session."""
 
     def __init__(self, sessions_dir: str = "sessions") -> None:
-        self.sessions_dir = Path(sessions_dir)
+        p = Path(sessions_dir)
+        self.sessions_dir = p if p.is_absolute() else (app_runtime_dir() / p)
         self._next_id = 1
         self.bait_tracker = BaitEnergyTracker()
         self.reset()

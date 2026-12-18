@@ -11,7 +11,9 @@ from typing import Optional
 import cv2
 import numpy as np
 
-_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+from .paths import bundle_data_dir
+
+_DATA_DIR = bundle_data_dir()
 _FISHDEX_PATHS = [_DATA_DIR / "fishdex.json", _DATA_DIR / "fishdex_tr.json"]
 _FISHDEX_RATINGS_PATH = _DATA_DIR / "fishdex_ratings.json"
 _FISHDEX_NAMES: list[str] = []
