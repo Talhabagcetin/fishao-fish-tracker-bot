@@ -21,6 +21,19 @@ from .detector import (
     TrackerState,
     is_fishdex_button_visible,
 )
+from .game_window import (
+    STATUS_MINIMIZED,
+    STATUS_MOVED,
+    STATUS_NOT_FOUND,
+    STATUS_OK,
+    STATUS_RESIZED,
+    GameWindowTracker,
+    anchor_to_rect,
+    decide_status,
+    migrate_anchors,
+    set_group_anchor,
+    shift_roi,
+)
 from .gear import GearCatalog
 from .i18n import tr
 from .ocr_reader import FishOCRReader
@@ -868,6 +881,12 @@ class StarTrackerOverlay:
         )
 
         self.running = self.config.roi is not None
+        # Game-window tracking: UI thread uses its own tracker; the capture worker has another.
+        self._game_status: str = STATUS_OK  # global: ok / minimized / not_found
+        self._popup_resized = False
+        self._bait_resized = False
+        self._ui_game_tracker = GameWindowTracker()
+        self._migrate_game_anchor()
         self._mini_mode = False
         self._calibration_win: Optional[CalibrationWindow] = None
         self._prices_win: Optional[PricesWindow] = None
@@ -1537,9 +1556,26 @@ class StarTrackerOverlay:
             self.lbl_status_dot.configure(fg=AMBER)
             self.lbl_status.configure(text=tr(lang, "status_no_roi"))
             self.btn_toggle.configure(text=tr(lang, "btn_start"))
+        elif self.running and (self._popup_resized or self._bait_resized) and self._game_status == STATUS_OK:
+            self.lbl_status_dot.configure(fg=AMBER)
+            if self._popup_resized and self._bait_resized:
+                key = "status_game_resized"
+            elif self._popup_resized:
+                key = "status_game_resized_popup"
+            else:
+                key = "status_game_resized_bait"
+            self.lbl_status.configure(text=tr(lang, key))
+            self.btn_toggle.configure(text=tr(lang, "btn_pause"))
+        elif self.running and self._game_status == STATUS_MINIMIZED:
+            self.lbl_status_dot.configure(fg=AMBER)
+            self.lbl_status.configure(text=tr(lang, "status_game_minimized"))
+            self.btn_toggle.configure(text=tr(lang, "btn_pause"))
         elif self.running:
             self.lbl_status_dot.configure(fg=GREEN)
-            status_key = "status_active_full" if self.config.popup_roi else "status_active_stars"
+            if self._game_status == STATUS_NOT_FOUND:
+                status_key = "status_game_not_found"
+            else:
+                status_key = "status_active_full" if self.config.popup_roi else "status_active_stars"
             self.lbl_status.configure(text=tr(lang, status_key))
             self.btn_toggle.configure(text=tr(lang, "btn_pause"))
         else:
@@ -1561,6 +1597,27 @@ class StarTrackerOverlay:
             self.state_machine.reset()
         self._refresh_stats()
 
+    def _migrate_game_anchor(self) -> None:
+        """Old configs have ROIs but no anchors: adopt the current game rect per existing group."""
+        try:
+            rect, _minimized = self._ui_game_tracker.poll()
+            if migrate_anchors(self.config, rect):
+                self.config.save()
+        except Exception:
+            pass
+
+    def _anchor_group(self, group: str) -> None:
+        """Record the current game client rect as the anchor of the group just selected.
+
+        Only that group's anchor changes; the other group keeps its own anchor.
+        Game not found -> anchor None (group used at its absolute position).
+        """
+        try:
+            rect, _minimized = self._ui_game_tracker.poll()
+        except Exception:
+            rect = None
+        set_group_anchor(self.config, group, rect)
+
     def _select_popup_roi(self) -> None:
         was_running = self.running
         self.running = False
@@ -1569,6 +1626,7 @@ class StarTrackerOverlay:
         def _on_selected(popup: ROI) -> None:
             with self._state_lock:
                 self.config.set_popup_roi(popup)
+                self._anchor_group("popup")
                 self.config.save()
                 # Ignore the already-open calibration popup until the user closes it
                 self.state_machine.ignore_current_popup()
@@ -1596,6 +1654,7 @@ class StarTrackerOverlay:
         def _on_selected(bait_roi: ROI) -> None:
             with self._state_lock:
                 self.config.bait_roi = bait_roi
+                self._anchor_group("bait")
                 self.config.save()
             with self._session_lock:
                 self.session.bait_tracker.reset_baseline()
@@ -1624,6 +1683,7 @@ class StarTrackerOverlay:
         def _on_selected(roi: ROI) -> None:
             with self._state_lock:
                 self.config.roi = roi
+                self._anchor_group("popup")
                 self.config.save()
                 self.state_machine.ignore_current_popup()
             self.running = True
@@ -1722,6 +1782,8 @@ class StarTrackerOverlay:
             self.config.roi = None
             self.config.popup_roi = None
             self.config.bait_roi = None
+            self.config.popup_anchor = None
+            self.config.bait_anchor = None
             self.config.save()
             self.state_machine.reset()
         self._refresh_stats()
@@ -1749,14 +1811,78 @@ class StarTrackerOverlay:
         last_bait_poll = 0.0
         last_ocr_bait_frame: Optional[np.ndarray] = None
         last_bait_roi = None
+        game_tracker = GameWindowTracker()
+        last_game_poll = -1.0
+        gw_status = STATUS_OK
+        pop_dx = pop_dy = bait_dx = bait_dy = 0
+        pop_skip = bait_skip = False
+        was_pop_skip = was_bait_skip = False
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
-                roi = self.config.roi
-                name_roi = self.config.get_name_roi()
-                exp_roi = self.config.get_exp_roi()
-                guard_roi = self.config.get_popup_guard_roi()
-                bait_roi = self.config.bait_roi
+
+                # Poll the game window ~2x/s (cheap ctypes calls); each area group has its own anchor.
+                if t0 - last_game_poll >= 0.5:
+                    last_game_poll = t0
+                    try:
+                        rect, minimized = game_tracker.poll()
+                        new_global = decide_status(None, rect, minimized)[0]  # ok/minimized/not_found
+                        p_status, n_pdx, n_pdy = decide_status(
+                            anchor_to_rect(self.config.popup_anchor), rect, minimized
+                        )
+                        b_status, n_bdx, n_bdy = decide_status(
+                            anchor_to_rect(self.config.bait_anchor), rect, minimized
+                        )
+                    except Exception:
+                        new_global, p_status, b_status = STATUS_NOT_FOUND, STATUS_NOT_FOUND, STATUS_NOT_FOUND
+                        n_pdx = n_pdy = n_bdx = n_bdy = 0
+                    if (n_pdx, n_pdy) != (pop_dx, pop_dy):
+                        # Reference frame for the star change-gate is stale after a move
+                        prev_stars_sample = None
+                    pop_dx, pop_dy, bait_dx, bait_dy = n_pdx, n_pdy, n_bdx, n_bdy
+                    pop_skip = p_status == STATUS_RESIZED
+                    bait_skip = b_status == STATUS_RESIZED
+                    if (
+                        new_global != gw_status
+                        or pop_skip != self._popup_resized
+                        or bait_skip != self._bait_resized
+                    ):
+                        gw_status = new_global
+                        self._game_status = new_global
+                        self._popup_resized = pop_skip
+                        self._bait_resized = bait_skip
+                        self._ui_dirty.set()
+
+                global_skip = gw_status == STATUS_MINIMIZED
+                skip_popup = global_skip or pop_skip
+                skip_bait = global_skip or bait_skip
+                if skip_popup:
+                    if not was_pop_skip:
+                        # Don't let a half-seen popup get confirmed after the window comes back
+                        with self._state_lock:
+                            self.state_machine.reset()
+                        pending_name_frame = None
+                        pending_exp_frame = None
+                        latest_name_frame = None
+                        latest_exp_frame = None
+                        prev_stars_sample = None
+                        last_effective_stars = 0
+                        was_pop_skip = True
+                    roi = name_roi = exp_roi = guard_roi = None
+                else:
+                    was_pop_skip = False
+                    roi = shift_roi(self.config.roi, pop_dx, pop_dy)
+                    name_roi = shift_roi(self.config.get_name_roi(), pop_dx, pop_dy)
+                    exp_roi = shift_roi(self.config.get_exp_roi(), pop_dx, pop_dy)
+                    guard_roi = shift_roi(self.config.get_popup_guard_roi(), pop_dx, pop_dy)
+                if skip_bait:
+                    if not was_bait_skip:
+                        last_ocr_bait_frame = None
+                        was_bait_skip = True
+                    bait_roi = None
+                else:
+                    was_bait_skip = False
+                    bait_roi = shift_roi(self.config.bait_roi, bait_dx, bait_dy)
                 is_running = self.running
                 cal_open = self._cal_open
 

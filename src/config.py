@@ -69,6 +69,10 @@ class AppConfig:
     roi: Optional[ROI] = None
     popup_roi: Optional[ROI] = None
     bait_roi: Optional[ROI] = None
+    # Game client rect (screen px) when each area group was selected.
+    # popup group = popup_roi (+ derived star/name/exp/guard) and legacy star-only roi
+    popup_anchor: Optional[ROI] = None
+    bait_anchor: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     language: str = "tr"
     selected_rod_id: int = 1
@@ -122,6 +126,16 @@ class AppConfig:
         bait_data = raw.get("bait_roi")
         bait_roi = ROI(**bait_data) if isinstance(bait_data, dict) else None
 
+        def _anchor(key: str) -> Optional[ROI]:
+            data = raw.get(key)
+            if not isinstance(data, dict):
+                # legacy single "game_anchor" applies to both groups
+                data = raw.get("game_anchor")
+            return ROI(**data) if isinstance(data, dict) else None
+
+        popup_anchor = _anchor("popup_anchor") if (roi or popup_roi) else None
+        bait_anchor = _anchor("bait_anchor") if bait_roi else None
+
         det_data = raw.get("detector")
         if isinstance(det_data, dict):
             valid_fields = DetectorConfig.__dataclass_fields__.keys()
@@ -134,6 +148,8 @@ class AppConfig:
             roi=roi,
             popup_roi=popup_roi,
             bait_roi=bait_roi,
+            popup_anchor=popup_anchor,
+            bait_anchor=bait_anchor,
             detector=detector,
             language=str(raw.get("language", "tr")),
             selected_rod_id=int(raw.get("selected_rod_id", 1)),
