@@ -4,7 +4,11 @@ from unittest import mock
 import cv2
 import numpy as np
 
-from src.ocr_reader import FishOCRReader, _has_gold_text
+from pathlib import Path
+
+from src.ocr_reader import FishOCRReader, _has_gold_text, parse_exp
+
+FIX = Path(__file__).parent / "fixtures"
 
 
 def _gold(text, w, h, scale):
@@ -39,6 +43,25 @@ class CatchOCRTests(unittest.TestCase):
     def test_has_gold_text(self):
         self.assertFalse(_has_gold_text(self.blank))
         self.assertTrue(_has_gold_text(self.exp))
+
+    def test_parse_exp_tolerates_trailing_junk(self):
+        for text, want in [("12 expd", 12), ("21 expd", 21), ("+12 exp", 12), ("12exp", 12),
+                           ("You've gained 12 exp", 12), ("12exp.", 12), ("12 exp!", 12)]:
+            self.assertEqual(parse_exp([text]), want, text)
+        self.assertEqual(parse_exp(["35 cm"]), 0)
+        self.assertEqual(parse_exp(["12 apples"]), 0)
+        self.assertEqual(parse_exp(["5 extra"]), 0)
+
+    def test_real_fixtures_fast_path(self):
+        for fname, want in (("exp_12_real.png", 12), ("exp_21_real.png", 21)):
+            img = cv2.imread(str(FIX / fname))
+            self.assertIsNotNone(img)
+            with mock.patch.object(self.reader, "_detect_small", wraps=self.reader._detect_small) as spy:
+                res = self.reader.read_catch_verified(self.name, img)
+            spy.assert_not_called()
+            self.assertEqual(res.exp, want, fname)
+        name = cv2.imread(str(FIX / "name_bluegill_real.png"))
+        self.assertEqual(self.reader.read_catch_verified(name, None).fish_name, "Bluegill")
 
 
 if __name__ == "__main__":

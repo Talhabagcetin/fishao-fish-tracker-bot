@@ -77,7 +77,8 @@ def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
     return name
 
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp", and minor OCR typos ("10 eyp", "10 ep", "10 ex")
-_EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp|eyp|ekp|ep|ex)\b", re.IGNORECASE)
+# Trailing letters/junk after exp/xp are tolerated ("12 expd", "12exp.", "12 exp!"); the short typos still need a word end.
+_EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp|eyp|ekp|(?:ep|ex)\b)", re.IGNORECASE)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
 # Matches English "CAUGHT!" / OCR typos and Turkish "YAKALANDI!" / "AKALANDI" + trailing junk
 _CAUGHT_SUFFIX_PATTERN = re.compile(
@@ -395,7 +396,7 @@ class FishOCRReader:
 
         # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
         # run text detection on the tiny EXP crop so EXP is never dropped.
-        if exp == 0 and has_exp and _has_gold_text(exp_bgr):
+        if exp == 0 and has_exp and (any(re.search(r"\d", l) for l in exp_lines) or _has_gold_text(exp_bgr)):
             det_res = self._detect_small(exp_bgr, *_EXP_DET_LIMIT)
             if det_res:
                 det_lines = [str(item[1]) for item in det_res if len(item) >= 2 and item[1]]

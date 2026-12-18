@@ -152,6 +152,26 @@ class TestCatchStateMachine(unittest.TestCase):
         self.assertEqual(sm.update(4, now=3.1), 4)
 
 
+class TestSeparateDiagnosticCaps(unittest.TestCase):
+    def test_prefix_kinds_do_not_evict_each_other(self) -> None:
+        img = np.full((4, 4, 3), 200, np.uint8)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            save_failed_crops(out, [(img, img)], keep=20)
+            for _ in range(15):
+                save_failed_crops(out, [(img, img)], keep=20, prefix="noexp_")
+            self.assertEqual(len(list(out.glob("noexp_*.png"))), 20)
+            self.assertEqual(len([p for p in out.glob("*.png") if p.name[0].isdigit()]), 2)
+
+
+class TestFirstPopupCounted(unittest.TestCase):
+    def test_fresh_machine_counts_popup_already_on_screen(self) -> None:
+        sm = CatchStateMachine(settle_seconds=0.08, reset_seconds=0.08, min_presence_seconds=0.025)
+        self.assertIsNone(sm.update(3, now=0.0))
+        self.assertEqual(sm.update(3, now=0.1), 3)
+        self.assertIsNone(sm.update(3, now=0.5))
+
+
 class TestConfirmPathFlag(unittest.TestCase):
     def test_settle_path_sets_flag_true(self) -> None:
         sm = CatchStateMachine(settle_seconds=0.1, reset_seconds=0.1, min_presence_seconds=0.025)

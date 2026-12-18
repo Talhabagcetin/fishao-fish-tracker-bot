@@ -52,8 +52,19 @@ def resolve_catch(
     return CatchDecision(record=False, verification_failed=True)
 
 
+def _kind_files(out_dir: Path, prefix: str) -> list:
+    """PNG files of one kind: `prefix`-named ones, or (prefix '') the timestamp-named legacy ones."""
+    if prefix:
+        return list(out_dir.glob(f"{prefix}*.png"))
+    return [p for p in out_dir.glob("*.png") if p.name[:1].isdigit()]
+
+
 def save_failed_crops(
-    out_dir: Path, crop_pairs: Sequence[CropPair], keep: int = 20, now: Optional[float] = None
+    out_dir: Path,
+    crop_pairs: Sequence[CropPair],
+    keep: int = 20,
+    now: Optional[float] = None,
+    prefix: str = "",
 ) -> None:
     """Save failing OCR crops as PNGs for tuning, keeping only the newest `keep` files. Never raises."""
     try:
@@ -64,8 +75,8 @@ def save_failed_crops(
         for idx, (name_frame, exp_frame) in enumerate(crop_pairs):
             for label, img in (("name", name_frame), ("exp", exp_frame)):
                 if img is not None and getattr(img, "size", 0) > 0:
-                    cv2.imwrite(str(out_dir / f"{ts}_{idx}_{label}.png"), img)
-        files = sorted(out_dir.glob("*.png"), key=lambda p: (p.stat().st_mtime, p.name))
+                    cv2.imwrite(str(out_dir / f"{prefix}{ts}_{idx}_{label}.png"), img)
+        files = sorted(_kind_files(out_dir, prefix), key=lambda p: (p.stat().st_mtime, p.name))
         for old in files[: max(0, len(files) - keep)]:
             try:
                 old.unlink()

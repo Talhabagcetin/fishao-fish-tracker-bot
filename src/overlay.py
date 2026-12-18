@@ -15,6 +15,7 @@ from PIL import Image, ImageTk
 from .capture import ScreenCapturer
 from .catch_logic import resolve_catch, save_failed_crops
 from .config import AppConfig, ROI
+from .diagnostics import save_bait_frame, write_info_once
 from .detector import (
     CatchStateMachine,
     DetectionResult,
@@ -1643,8 +1644,6 @@ class StarTrackerOverlay:
                 self.config.set_popup_roi(popup)
                 self._anchor_group("popup")
                 self.config.save()
-                # Ignore the already-open calibration popup until the user closes it
-                self.state_machine.ignore_current_popup()
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -1700,7 +1699,6 @@ class StarTrackerOverlay:
                 self.config.roi = roi
                 self._anchor_group("popup")
                 self.config.save()
-                self.state_machine.ignore_current_popup()
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
@@ -2073,6 +2071,14 @@ class StarTrackerOverlay:
         except Exception:
             pass
         last_bait_val: Optional[int] = None
+        try:
+            write_info_once(
+                app_runtime_dir() / "debug_failed",
+                popup_roi=self.config.popup_roi or self.config.roi,
+                bait_roi=self.config.bait_roi,
+            )
+        except Exception:
+            pass
         while not self._stop_event.is_set():
             try:
                 item = self._ocr_queue.get(timeout=0.2)
@@ -2090,6 +2096,14 @@ class StarTrackerOverlay:
                         save_failed_crops(app_runtime_dir() / "debug_failed", pairs)
                     if not decision.record:
                         continue
+                    if decision.exp <= 0:
+                        save_failed_crops(
+                            app_runtime_dir() / "debug_failed", pairs[:1], prefix="noexp_"
+                        )
+                    if not decision.fish_name:
+                        save_failed_crops(
+                            app_runtime_dir() / "debug_failed", pairs[:1], prefix="noname_"
+                        )
                     with self._session_lock:
                         self.session.record_catch(
                             stars=decision.stars,
@@ -2106,6 +2120,8 @@ class StarTrackerOverlay:
                     if kind == "bait":
                         try:
                             last_bait_val = reader.read_bait_count(item[1])
+                            if last_bait_val is None:
+                                save_bait_frame(app_runtime_dir() / "debug_failed", item[1])
                         finally:
                             self._bait_job_pending = False
                     bait_val = last_bait_val
