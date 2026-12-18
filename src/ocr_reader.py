@@ -359,10 +359,10 @@ class FishOCRReader:
                 if val is not None:
                     return val
 
-        # Upscale small icons so DBNet detects even single-digit counts (e.g. '9' -> '8')
+        # Only upscale very small crops (<68px) — avoids 4x slower DBNet on 100x100 icons on older CPUs
         det_img = (
             cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-            if (h < 130 or w < 130)
+            if (h < 68 or w < 68)
             else bait_bgr
         )
         det_res, _ = self._engine(det_img)

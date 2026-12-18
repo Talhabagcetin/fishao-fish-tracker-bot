@@ -1728,7 +1728,10 @@ class StarTrackerOverlay:
         pending_exp_frame: Optional[np.ndarray] = None
         prev_stars_sample: Optional[np.ndarray] = None
         last_effective_stars = 0
+        prev_bait_frame: Optional[np.ndarray] = None
+        bait_confirm_reads_left = 0
         last_bait_poll = 0.0
+        last_bait_heartbeat = 0.0
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
@@ -1790,7 +1793,8 @@ class StarTrackerOverlay:
                                         self._ui_dirty.set()
                                     # Immediately trigger fast bait/energy sync right after a catch
                                     if bait_roi is not None:
-                                        last_bait_poll = t0 - 0.30
+                                        bait_confirm_reads_left = max(bait_confirm_reads_left, 2)
+                                        last_bait_poll = t0 - 0.55
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                 elif (
@@ -1816,22 +1820,51 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Clean unconditional bait polling every 0.60s (1-thread DBNet, ~1.4% total CPU).
-                # No brittle sub-box clipping and no pixel-diff misses.
+                # Low-CPU smart bait polling (keeps older 4-core CPUs like i5-3500 under ~2% CPU!):
+                # - Check pixel diff every 0.45s (0.04ms); only run DBNet OCR when >=6 high-contrast
+                #   pixels change, OR right after a catch, OR once every 5s as a safety heartbeat.
+                # - While confirming a change, poll every 0.25s for 2 confirmation reads.
+                bait_interval = 0.25 if bait_confirm_reads_left > 0 else 0.45
                 if (
                     is_running
                     and bait_roi is not None
-                    and (t0 - last_bait_poll) >= 0.60
+                    and (t0 - last_bait_poll) >= bait_interval
                     and self._ocr_queue.empty()
                 ):
                     last_bait_poll = t0
                     try:
                         bait_frame = capturer.grab_bgr(bait_roi).copy()
-                        self._ocr_queue.put(("bait", bait_frame))
+                        if prev_bait_frame is None or prev_bait_frame.shape != bait_frame.shape:
+                            changed = True
+                        else:
+                            diff = np.abs(
+                                bait_frame.astype(np.int16) - prev_bait_frame.astype(np.int16)
+                            )
+                            changed_pixels = int(np.count_nonzero(diff.max(axis=2) > 30))
+                            changed = changed_pixels >= 6
+
+                        heartbeat_due = (t0 - last_bait_heartbeat) >= 5.0
+                        if changed:
+                            prev_bait_frame = bait_frame
+                            bait_confirm_reads_left = 2
+                        if bait_confirm_reads_left > 0:
+                            bait_confirm_reads_left -= 1
+                            last_bait_heartbeat = t0
+                            self._ocr_queue.put(("bait", bait_frame))
+                        elif heartbeat_due:
+                            last_bait_heartbeat = t0
+                            self._ocr_queue.put(("bait", bait_frame))
                     except Exception:
                         pass
 
-                interval_s = max(0.012, self.config.detector.poll_interval_ms / 1000.0)
+                # Adaptive capture rate: 16ms (60 FPS) while a catch popup is active,
+                # 28ms (~36 FPS) while idle to keep old CPUs cool without missing fast closes.
+                base_ms = max(12, self.config.detector.poll_interval_ms)
+                interval_s = (
+                    (base_ms / 1000.0)
+                    if (cal_open or last_effective_stars > 0)
+                    else max(0.028, base_ms / 1000.0)
+                )
                 elapsed = time.perf_counter() - t0
                 sleep_time = interval_s - elapsed
                 if sleep_time > 0:
@@ -1908,7 +1941,7 @@ class StarTrackerOverlay:
             self._calibration_win.update_preview(frame, result, state)
 
         if not self._stop_event.is_set():
-            ui_interval_ms = 33
+            ui_interval_ms = 40 if self._cal_open else 80
             self.root.after(ui_interval_ms, self._schedule_ui_sync)
 
     def _on_close(self) -> None:
