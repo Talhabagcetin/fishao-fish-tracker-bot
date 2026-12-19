@@ -192,10 +192,22 @@ class SessionTracker:
         return False
 
     def _normalize_fish_name(self, name: str) -> str:
-        """Merge minor 1-2 char OCR typos with an already seen fish name in this session."""
+        """Merge minor 1-2 char OCR typos of NON-FishDex names with an already seen session name.
+
+        Official FishDex names are never merged or rewritten: similar species such as
+        'Green Arowana' / 'Green Red Arowana' are genuinely different fish.
+        """
         cleaned = name.strip()
         if not cleaned:
             return ""
+        try:
+            from .ocr_reader import _FISHDEX_BY_LOWER, is_fishdex_name
+
+            if is_fishdex_name(cleaned):
+                return _FISHDEX_BY_LOWER[cleaned.lower()]
+            known = lambda n: is_fishdex_name(n)  # noqa: E731
+        except Exception:
+            known = lambda n: False  # noqa: E731
         existing = {e.fish_name for e in self.history if e.fish_name}
         best_match = ""
         best_ratio = 0.0
@@ -205,8 +217,9 @@ class SessionTracker:
                 best_ratio = ratio
                 best_match = candidate
         if best_ratio >= 0.86 and best_match:
-            # Keep whichever spelling is longer (less likely to have a dropped letter)
-            if len(cleaned) > len(best_match):
+            # Keep whichever spelling is longer (less likely to have a dropped letter),
+            # but never rewrite history away from an official FishDex name.
+            if len(cleaned) > len(best_match) and not known(best_match):
                 for e in self.history:
                     if e.fish_name == best_match:
                         e.fish_name = cleaned

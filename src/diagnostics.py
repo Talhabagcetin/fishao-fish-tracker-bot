@@ -104,3 +104,36 @@ def write_info_once(out_dir: Path, popup_roi=None, bait_roi=None, version: str =
         return True
     except Exception:
         return False
+
+
+_CATCH_LOG_KEEP = 500
+
+
+def log_catch(
+    out_dir: Path,
+    stars: int,
+    raw_name: str,
+    fish_name: str,
+    official_stars,
+    exp: int,
+    keep: int = _CATCH_LOG_KEEP,
+) -> bool:
+    """Append one line per recorded catch to catches.log, trimmed to the last `keep` lines. Never raises."""
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path = out_dir / "catches.log"
+        raw = str(raw_name).replace("\n", " ").replace("\t", " ")
+        line = (
+            f"{time.strftime('%Y-%m-%d %H:%M:%S')}\tstars={stars}\traw={raw!r}\t"
+            f"name={fish_name!r}\tofficial={official_stars if official_stars is not None else '-'}\t"
+            f"exp={exp}\n"
+        )
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line)
+        if path.stat().st_size > keep * 120:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+            if len(lines) > keep:
+                path.write_text("".join(lines[-keep:]), encoding="utf-8")
+        return True
+    except Exception:
+        return False

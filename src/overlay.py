@@ -15,7 +15,7 @@ from PIL import Image, ImageTk
 from .capture import ScreenCapturer
 from .catch_logic import resolve_catch, save_failed_crops
 from .config import AppConfig, ROI
-from .diagnostics import save_bait_frame, write_info_once
+from .diagnostics import log_catch, save_bait_frame, write_info_once
 from .detector import (
     CatchStateMachine,
     DetectionResult,
@@ -2121,6 +2121,23 @@ class StarTrackerOverlay:
                         save_failed_crops(
                             app_runtime_dir() / "debug_failed", pairs[:1], prefix="noname_"
                         )
+                    try:
+                        log_catch(
+                            app_runtime_dir() / "debug_failed",
+                            decision.stars,
+                            decision.raw_name,
+                            decision.fish_name,
+                            decision.official_stars,
+                            decision.exp,
+                        )
+                        if decision.fish_name and (decision.name_changed or decision.rating_mismatch):
+                            save_failed_crops(
+                                app_runtime_dir() / "debug_failed",
+                                [(pairs[0][0], None)],
+                                prefix="namefix_",
+                            )
+                    except Exception:
+                        pass
                     with self._session_lock:
                         self.session.record_catch(
                             stars=decision.stars,

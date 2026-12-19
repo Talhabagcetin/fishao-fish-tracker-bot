@@ -21,6 +21,22 @@ class CatchDecision:
     is_shiny: bool = False
     stars_only: bool = False
     verification_failed: bool = False
+    raw_name: str = ""
+    official_stars: Optional[int] = None
+    name_changed: bool = False
+    rating_mismatch: bool = False
+
+
+def _call_read(read_fn, name_frame, exp_frame, stars):
+    """Pass the detected stars to readers that accept them (backward compatible with 2-arg fns)."""
+    try:
+        import inspect
+
+        if "stars" in inspect.signature(read_fn).parameters:
+            return read_fn(name_frame, exp_frame, stars=stars)
+    except (TypeError, ValueError):
+        pass
+    return read_fn(name_frame, exp_frame)
 
 
 def resolve_catch(
@@ -37,12 +53,21 @@ def resolve_catch(
     for name_frame, exp_frame in crop_pairs:
         if name_frame is None and exp_frame is None:
             continue
-        res = read_fn(name_frame, exp_frame)
+        res = _call_read(read_fn, name_frame, exp_frame, stars)
         if getattr(res, "is_catch_popup", False):
             official = getattr(res, "official_stars", None)
+            # An exact FishDex name is trusted: its official rating corrects star-color misdetections.
+            # A fuzzy-snapped name may be wrong, so the detected stars (popup pixels) are kept.
+            valid = stars in (1, 2, 3, 4, 5)
+            exact = bool(getattr(res, "name_exact", False))
+            use_official = official is not None and (exact or not valid)
             return CatchDecision(
                 record=True,
-                stars=official if official is not None else stars,
+                stars=official if use_official else stars,
+                raw_name=getattr(res, "raw_name", "") or "",
+                official_stars=official,
+                name_changed=bool(getattr(res, "name_changed", False)),
+                rating_mismatch=bool(valid and official is not None and official != stars),
                 fish_name=res.fish_name,
                 exp=res.exp,
                 is_shiny=res.is_shiny,

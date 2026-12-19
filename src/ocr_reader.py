@@ -61,8 +61,25 @@ def get_official_star_rating(fish_name: str) -> Optional[int]:
     return _FISHDEX_RATINGS.get(fish_name.strip().lower())
 
 
-def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
-    """Snap a cleaned OCR fish name to the exact official FISHAO FishDex spelling."""
+def is_fishdex_name(name: str) -> bool:
+    """True when `name` is an exact (case-insensitive) official FishDex name."""
+    if not name:
+        return False
+    _load_fishdex()
+    return name.strip().lower() in _FISHDEX_BY_LOWER
+
+
+_STAR_CANDIDATE_CUTOFF = 0.6
+_STAR_CANDIDATE_MARGIN = 0.15
+
+
+def snap_to_fishdex(name: str, cutoff: float = 0.78, stars: Optional[int] = None) -> str:
+    """Snap a cleaned OCR fish name to the exact official FISHAO FishDex spelling.
+
+    Exact names are returned as-is. For an inexact name, when the detected `stars` are known the
+    best-scoring close candidate whose official rating equals them wins (as long as it scores within
+    a small margin of the overall closest); otherwise the plain closest match at `cutoff` is used.
+    """
     if not name:
         return ""
     _load_fishdex()
@@ -71,6 +88,16 @@ def snap_to_fishdex(name: str, cutoff: float = 0.78) -> str:
     lower = name.lower()
     if lower in _FISHDEX_BY_LOWER:
         return _FISHDEX_BY_LOWER[lower]
+    if stars in (1, 2, 3, 4, 5):
+        cands = difflib.get_close_matches(lower, _FISHDEX_LOWERS, n=5, cutoff=_STAR_CANDIDATE_CUTOFF)
+        if cands:
+            scores = {
+                c: difflib.SequenceMatcher(None, lower, c).ratio() for c in cands
+            }
+            top = max(scores.values())
+            for c in sorted(cands, key=lambda x: -scores[x]):
+                if _FISHDEX_RATINGS.get(c) == stars and scores[c] >= top - _STAR_CANDIDATE_MARGIN:
+                    return _FISHDEX_BY_LOWER[c]
     matches = difflib.get_close_matches(lower, _FISHDEX_LOWERS, n=1, cutoff=cutoff)
     if matches:
         return _FISHDEX_BY_LOWER[matches[0]]
@@ -98,6 +125,9 @@ class CatchOCRResult:
     is_catch_popup: bool
     official_stars: Optional[int] = None
     is_shiny: bool = False
+    raw_name: str = ""
+    name_exact: bool = False  # cleaned OCR name was already an exact FishDex name (no fuzzy snap)
+    name_changed: bool = False  # star disambiguation picked a different name than the plain closest
 
 
 _LEADING_NON_ALPHA_PATTERN = re.compile(r"^[^A-Za-zÇĞİÖŞÜçğıöşü]+")
@@ -112,10 +142,16 @@ _MISSING_SPACE_PATTERN = re.compile(r"([a-zçğıöşü])([A-ZÇĞİÖŞÜ])")
 _DIGITS_ONLY_PATTERN = re.compile(r"^\+?\s*(\d[\d,\.]*)\s*$")
 
 
-def parse_fish_name_and_shiny(texts: list[str]) -> tuple[str, bool]:
+def parse_fish_name_and_shiny(texts: list[str], stars: Optional[int] = None) -> tuple[str, bool]:
     """Extract (clean_base_fish_name, is_shiny) from FISHAO title OCR lines."""
+    name, is_shiny, _raw = _parse_name_detail(texts, stars)
+    return name, is_shiny
+
+
+def _parse_name_detail(texts: list[str], stars: Optional[int] = None) -> tuple[str, bool, str]:
+    """Like parse_fish_name_and_shiny but also returns the cleaned pre-snap name."""
     if not texts:
-        return "", False
+        return "", False, ""
     joined = " ".join(t.strip() for t in texts if t and t.strip())
     joined = re.sub(r"\s+", " ", joined).strip()
     cleaned = _CAUGHT_SUFFIX_PATTERN.sub("", joined).strip(" -:!|+*")
@@ -133,8 +169,8 @@ def parse_fish_name_and_shiny(texts: list[str]) -> tuple[str, bool]:
 
     # Reject 1-2 char OCR noise like "ML"
     if len(cleaned) < 3:
-        return "", False
-    return snap_to_fishdex(cleaned), is_shiny
+        return "", False, ""
+    return snap_to_fishdex(cleaned, stars=stars), is_shiny, cleaned
 
 
 def parse_fish_name(texts: list[str]) -> str:
@@ -367,6 +403,7 @@ class FishOCRReader:
         self,
         name_bgr: Optional[np.ndarray],
         exp_bgr: Optional[np.ndarray],
+        stars: Optional[int] = None,
     ) -> CatchOCRResult:
         """Read fish name & EXP and verify the frame actually came from a FISHAO catch popup."""
         has_name = name_bgr is not None and name_bgr.size > 0
@@ -391,7 +428,8 @@ class FishOCRReader:
             if rec_res:
                 exp_lines.append(str(rec_res[0][0]))
 
-        fish_name, is_shiny = parse_fish_name_and_shiny(name_lines)
+        fish_name, is_shiny, raw_clean = _parse_name_detail(name_lines, stars)
+        name_changed = bool(fish_name) and fish_name != snap_to_fishdex(raw_clean)
         exp = parse_exp(exp_lines)
 
         # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
@@ -411,6 +449,9 @@ class FishOCRReader:
             is_catch_popup=is_popup,
             official_stars=official_stars,
             is_shiny=is_shiny,
+            raw_name=" | ".join(name_lines),
+            name_changed=name_changed,
+            name_exact=bool(fish_name) and is_fishdex_name(raw_clean),
         )
 
     def _detect_small(
