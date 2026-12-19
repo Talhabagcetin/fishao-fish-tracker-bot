@@ -28,6 +28,11 @@ def current_market_cycle_key(now_utc: Optional[datetime] = None) -> str:
     return f"{shifted.date().isoformat()}@00:05Z"
 
 
+def needs_refresh(last_cycle: Optional[str], now_utc: Optional[datetime] = None) -> bool:
+    """True when the cached prices belong to an older market cycle than the current one."""
+    return (not last_cycle) or last_cycle != current_market_cycle_key(now_utc)
+
+
 @dataclass
 class FishPriceInfo:
     fish_id: int
@@ -92,6 +97,7 @@ class FishPriceService:
         self._live_by_id: dict[int, dict[str, int]] = {}
         self.last_cycle_key: Optional[str] = None
         self.is_live_loaded: bool = False
+        self.fetched_at: Optional[datetime] = None  # UTC time of the last successful fetch/cache
 
         self._load_catalog()
         self._load_cache()
@@ -123,7 +129,12 @@ class FishPriceService:
                 self._live_by_id = {int(k): v for k, v in raw_prices.items()}
                 self.last_cycle_key = str(cached.get("cycle", ""))
                 self.is_live_loaded = True
-        except (OSError, json.JSONDecodeError, ValueError):
+                try:
+                    fa = datetime.fromisoformat(str(cached.get("fetched_at_utc", "")))
+                    self.fetched_at = fa if fa.tzinfo else fa.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    self.fetched_at = None
+        except (OSError, json.JSONDecodeError, ValueError, AttributeError):
             pass
 
     def _save_cache(self, cycle_key: str, prices: dict[int, dict[str, int]]) -> None:
@@ -157,6 +168,7 @@ class FishPriceService:
                 self._live_by_id = parsed
                 self.last_cycle_key = cycle_key
                 self.is_live_loaded = True
+                self.fetched_at = datetime.now(timezone.utc)
             self._save_cache(cycle_key, parsed)
             return True
         except Exception:

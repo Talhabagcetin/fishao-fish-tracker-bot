@@ -6,6 +6,7 @@ import threading
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
+from datetime import datetime
 from typing import Optional
 
 import cv2
@@ -40,11 +41,13 @@ from .gear import GearCatalog
 from .i18n import tr
 from .ocr_reader import FishOCRReader
 from .paths import app_runtime_dir
-from .prices import FishPriceService
+from .prices import FishPriceService, needs_refresh
 from .roi_selector import ROISelector
 from .session import SessionTracker
 
 # Modern Dark Gaming-HUD Palette (GitHub Dark / Slate inspired)
+PRICE_AUTO_CHECK_MS = 10 * 60 * 1000  # check for a new market cycle every 10 minutes
+
 BG_APP = "#0D1117"
 BG_CARD = "#161B22"
 BG_CARD_ALT = "#1C2128"
@@ -354,6 +357,8 @@ class PricesWindow:
         self._rod_label_to_id: dict[str, int] = {}
         self._bait_label_to_id: dict[str, int] = {}
         self._energy_label_to_id: dict[str, str] = {}
+        self._refresh_state = "idle"  # idle / busy / ok / fail
+        self._refresh_msg_time = ""
 
         self.win = tk.Toplevel(parent)
         self.win.configure(bg=BG_APP)
@@ -429,6 +434,23 @@ class PricesWindow:
         )
         self.btn_mini.pack(side=tk.RIGHT)
         _bind_hover(self.btn_mini, BG_BTN, BG_BTN_HOVER)
+
+        # Always-visible refresh button (header bar, left of the mini toggle)
+        self.btn_refresh = tk.Button(
+            top_bar,
+            text="",
+            bg=BG_BTN,
+            fg=TEXT_MAIN,
+            activebackground=BG_BTN_HOVER,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            padx=8,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=self._on_refresh_clicked,
+        )
+        self.btn_refresh.pack(side=tk.RIGHT, padx=(0, 6))
+        _bind_hover(self.btn_refresh, BG_BTN, BG_BTN_HOVER)
 
         # Mini-mode compact profit bar (hidden unless Mini Mode is active)
         self.mini_bar = tk.Frame(self.win, bg=BG_APP, padx=10, pady=6)
@@ -517,6 +539,14 @@ class PricesWindow:
         )
         self.lbl_net_max.pack(fill=tk.X, pady=(2, 0))
 
+        # Footer (packed BEFORE the expanding list so it always stays visible)
+        footer = tk.Frame(self.body, bg=BG_APP)
+        footer.pack(side=tk.BOTTOM, fill=tk.X, padx=12, pady=(0, 10))
+        self.lbl_cycle = tk.Label(
+            footer, text="", bg=BG_APP, fg=TEXT_DIM, font=("Consolas", 8), anchor="w"
+        )
+        self.lbl_cycle.pack(side=tk.LEFT)
+
         # Table card
         card = tk.Frame(
             self.body,
@@ -563,32 +593,6 @@ class PricesWindow:
         self.listbox.bind("<MouseWheel>", _on_wheel)
         wrap.bind("<MouseWheel>", _on_wheel)
         card.bind("<MouseWheel>", _on_wheel)
-
-        # Footer
-        footer = tk.Frame(self.body, bg=BG_APP)
-        footer.pack(fill=tk.X, padx=12, pady=(0, 12))
-
-        self.lbl_cycle = tk.Label(
-            footer, text="", bg=BG_APP, fg=TEXT_DIM, font=("Consolas", 8), anchor="w"
-        )
-        self.lbl_cycle.pack(side=tk.LEFT)
-
-        self.btn_refresh = tk.Button(
-            footer,
-            text="",
-            bg=BG_BTN,
-            fg=TEXT_MAIN,
-            activebackground=BG_BTN_HOVER,
-            activeforeground=TEXT_MAIN,
-            relief=tk.FLAT,
-            padx=10,
-            pady=4,
-            font=("Segoe UI", 8, "bold"),
-            cursor="hand2",
-            command=self.on_refresh,
-        )
-        self.btn_refresh.pack(side=tk.RIGHT)
-        _bind_hover(self.btn_refresh, BG_BTN, BG_BTN_HOVER)
 
     def _make_card(self, parent: tk.Frame, col: int, color: str) -> tuple[tk.Label, tk.Label]:
         card = tk.Frame(
@@ -708,6 +712,46 @@ class PricesWindow:
     def is_open(self) -> bool:
         return bool(self.win.winfo_exists())
 
+    def _on_refresh_clicked(self) -> None:
+        if self._refresh_state == "busy":
+            return
+        self._refresh_state = "busy"
+        self._apply_refresh_button()
+        self.on_refresh()
+
+    def _apply_refresh_button(self) -> None:
+        lang = self.config.language
+        st = self._refresh_state
+        if st == "busy":
+            self.btn_refresh.configure(text=tr(lang, "price_refreshing"), state=tk.DISABLED)
+        elif st == "ok":
+            self.btn_refresh.configure(
+                text=tr(lang, "price_refresh_ok", time=self._refresh_msg_time), state=tk.DISABLED
+            )
+        elif st == "fail":
+            self.btn_refresh.configure(text=tr(lang, "price_refresh_fail"), state=tk.DISABLED)
+        else:
+            self.btn_refresh.configure(text=tr(lang, "price_refresh"), state=tk.NORMAL)
+
+    def show_refresh_result(self, ok: bool, fetched_at: Optional[datetime]) -> None:
+        """Tk-thread only: show success/failure feedback, then restore the button after ~2 s."""
+        if not self.is_open():
+            return
+        if ok:
+            ts = (fetched_at or datetime.now().astimezone()).astimezone()
+            self._refresh_msg_time = ts.strftime("%H:%M")
+            self._refresh_state = "ok"
+        else:
+            self._refresh_state = "fail"
+        self._apply_refresh_button()
+        self.win.after(2000, self._reset_refresh_button)
+
+    def _reset_refresh_button(self) -> None:
+        if not self.is_open():
+            return
+        self._refresh_state = "idle"
+        self._apply_refresh_button()
+
     def update_view(
         self,
         summary: list[tuple[str, int, int, int, bool]],
@@ -732,7 +776,7 @@ class PricesWindow:
         self.lbl_rod_t.configure(text=tr(lang, "cost_rod"))
         self.lbl_bait_t.configure(text=tr(lang, "cost_bait"))
         self.lbl_energy_t.configure(text=tr(lang, "cost_energy"))
-        self.btn_refresh.configure(text=tr(lang, "price_refresh"))
+        self._apply_refresh_button()
 
         profit_cur = self.gear.session_profit(
             total_value_fb=val_cur,
@@ -812,7 +856,11 @@ class PricesWindow:
         self.lbl_max.configure(text=f"{max_fmt} FB")
 
         cycle = price_service.last_cycle_key or "-"
-        self.lbl_cycle.configure(text=tr(lang, "price_updated", cycle=cycle))
+        cycle_txt = tr(lang, "price_updated", cycle=cycle)
+        fa = price_service.fetched_at
+        if fa is not None:
+            cycle_txt += f" • {fa.astimezone().strftime('%d.%m %H:%M')}"
+        self.lbl_cycle.configure(text=cycle_txt)
 
         # Dynamic name column width so NO fish name is ever truncated with '...'
         def _display_label(fname: str, shiny: bool) -> str:
@@ -937,6 +985,7 @@ class StarTrackerOverlay:
 
         # Fetch today's live fishao.net market prices asynchronously (0ms startup delay)
         self.price_service.refresh_async(on_done=lambda _ok: self._ui_dirty.set())
+        self.root.after(PRICE_AUTO_CHECK_MS, self._auto_check_prices)
 
         self._schedule_ui_sync()
         self._schedule_clock()
@@ -1436,7 +1485,31 @@ class StarTrackerOverlay:
         self._refresh_stats()
 
     def _manual_refresh_prices(self) -> None:
-        self.price_service.refresh_async(force=True, on_done=lambda _ok: self._ui_dirty.set())
+        def _done(ok: bool) -> None:
+            # Worker thread: never touch Tk here; hand over to the Tk thread.
+            self._ui_dirty.set()
+            try:
+                self.root.after(0, lambda: self._on_manual_refresh_done(ok))
+            except Exception:
+                pass
+
+        self.price_service.refresh_async(force=True, on_done=_done)
+
+    def _on_manual_refresh_done(self, ok: bool) -> None:
+        self._ui_dirty.set()
+        if self._prices_win is not None and self._prices_win.is_open():
+            self._prices_win.show_refresh_result(ok, self.price_service.fetched_at)
+
+    def _auto_check_prices(self) -> None:
+        """Every ~10 min: if the daily market cycle rolled over, fetch fresh prices."""
+        if self._stop_event.is_set():
+            return
+        try:
+            if needs_refresh(self.price_service.last_cycle_key):
+                self.price_service.refresh_async(on_done=lambda _ok: self._ui_dirty.set())
+        except Exception:
+            pass
+        self.root.after(PRICE_AUTO_CHECK_MS, self._auto_check_prices)
 
     def _toggle_mini_mode(self) -> None:
         self._mini_mode = not self._mini_mode

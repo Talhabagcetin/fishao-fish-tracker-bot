@@ -303,8 +303,8 @@
       "name": "Streamer",
       "name_tr": "Şerit",
       "casts": 25,
-      "price_fb": 150,
-      "cost_per_cast": 6.0
+      "price_fb": 175,
+      "cost_per_cast": 7.0
     },
     {
       "id": 23,
