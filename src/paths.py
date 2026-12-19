@@ -20,3 +20,10 @@ def app_runtime_dir() -> Path:
     if is_frozen():
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent.parent
+
+
+def bundle_assets_dir() -> Path:
+    """Return directory containing bundled assets (icon, logo)."""
+    if is_frozen():
+        return Path(sys._MEIPASS) / "assets"  # type: ignore[attr-defined]
+    return Path(__file__).resolve().parent.parent / "assets"

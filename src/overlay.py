@@ -40,7 +40,7 @@ from .game_window import (
 from .gear import GearCatalog
 from .i18n import tr
 from .ocr_reader import FishOCRReader
-from .paths import app_runtime_dir
+from .paths import app_runtime_dir, bundle_assets_dir
 from .prices import FishPriceService, needs_refresh
 from .roi_selector import ROISelector
 from .session import SessionTracker
@@ -79,6 +79,27 @@ def _bind_hover(widget: tk.Button, normal_bg: str, hover_bg: str) -> None:
     widget.bind("<Enter>", lambda _e: widget.configure(bg=hover_bg))
     widget.bind("<Leave>", lambda _e: widget.configure(bg=normal_bg))
 
+
+def apply_app_icon(root: tk.Misc) -> None:
+    """Set the window/taskbar icon for root and all future Toplevels. Never raises."""
+    try:
+        assets = bundle_assets_dir()
+        ico = assets / "icon.ico"
+        png = assets / "logo.png"
+        if sys.platform == "win32" and ico.exists():
+            try:
+                root.iconbitmap(default=str(ico))
+            except Exception:
+                pass
+        if png.exists():
+            try:
+                photo = tk.PhotoImage(file=str(png))
+                root._app_icon_photo = photo  # keep a reference
+                root.iconphoto(True, photo)
+            except Exception:
+                pass
+    except Exception:
+        pass
 
 class ModernScrollbar(tk.Canvas):
     """Slim, dark, pill-style vertical scrollbar replacing the legacy Windows 95 Tk scrollbar."""
@@ -933,6 +954,7 @@ class StarTrackerOverlay:
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
+        apply_app_icon(root)
         self.config = AppConfig.load()
         self.session = SessionTracker(self.config.sessions_dir)
         self.price_service = FishPriceService()

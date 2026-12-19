@@ -20,6 +20,16 @@ def _enable_windows_dpi_awareness() -> None:
             pass
 
 
+def _set_app_user_model_id() -> None:
+    """Give the process its own taskbar identity so our icon shows instead of python's."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FISHAO.StarTracker")
+    except Exception:
+        pass
+
+
 def _lower_process_priority() -> None:
     """Run below the game so the tracker never competes for CPU (Windows only)."""
     if sys.platform != "win32":
@@ -34,6 +44,7 @@ def _lower_process_priority() -> None:
 
 
 def main() -> None:
+    _set_app_user_model_id()
     _enable_windows_dpi_awareness()
     _lower_process_priority()
     try:
