@@ -53,7 +53,9 @@ class CatchOCRTests(unittest.TestCase):
         self.assertEqual(parse_exp(["5 extra"]), 0)
 
     def test_real_fixtures_fast_path(self):
-        for fname, want in (("exp_12_real.png", 12), ("exp_21_real.png", 21)):
+        for fname, want in (("exp_12_real.png", 12), ("exp_21_real.png", 21),
+                            ("exp_21_tailspot_a.png", 21), ("exp_21_tailspot_b.png", 21),
+                            ("exp_21_tailspot_c.png", 21)):
             img = cv2.imread(str(FIX / fname))
             self.assertIsNotNone(img)
             with mock.patch.object(self.reader, "_detect_small", wraps=self.reader._detect_small) as spy:
@@ -62,6 +64,16 @@ class CatchOCRTests(unittest.TestCase):
             self.assertEqual(res.exp, want, fname)
         name = cv2.imread(str(FIX / "name_bluegill_real.png"))
         self.assertEqual(self.reader.read_catch_verified(name, None).fish_name, "Bluegill")
+
+    def test_exp_robust_to_crop_shift(self):
+        for fname, want in (("exp_12_real.png", 12), ("exp_21_real.png", 21), ("exp_21_tailspot_a.png", 21)):
+            img = cv2.imread(str(FIX / fname))
+            h, w = img.shape[:2]
+            big = cv2.copyMakeBorder(img, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
+            for dy in range(-6, 7, 2):
+                for dx in range(-6, 7, 2):
+                    crop = big[8 + dy : 8 + dy + h, 8 + dx : 8 + dx + w]
+                    self.assertEqual(self.reader.read_catch_verified(None, crop).exp, want, (fname, dx, dy))
 
 
 if __name__ == "__main__":

@@ -260,6 +260,59 @@ def _preprocess_gold_text(bgr: np.ndarray, pad: int = 10, stretch_x: float = 1.0
     return cropped
 
 
+def _isolate_gold_line(bgr: np.ndarray, pad: int = 6, target_h: int = 44) -> Optional[np.ndarray]:
+    """Crop the largest gold text row band (the big 'NN exp' line) and scale it to ~target_h px tall.
+
+    Ignores the brown 'You've gained' line above it, which otherwise confuses the CTC recognizer.
+    """
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, _GOLD_TEXT_LOWER, _GOLD_TEXT_UPPER)
+    rows = (mask > 0).sum(axis=1) >= 2
+    best = None  # (pixel_count, y0, y1)
+    y = 0
+    n = len(rows)
+    while y < n:
+        if not rows[y]:
+            y += 1
+            continue
+        y0 = y
+        gap = 0
+        while y < n and gap <= 2:
+            gap = 0 if rows[y] else gap + 1
+            y += 1
+        y1 = y - gap
+        cnt = int(cv2.countNonZero(mask[y0:y1]))
+        if best is None or cnt > best[0]:
+            best = (cnt, y0, y1)
+    if best is None or best[0] < 30:
+        return None
+    _, y0, y1 = best
+    cols = np.where((mask[y0:y1] > 0).any(axis=0))[0]
+    h, w = bgr.shape[:2]
+    x0, x1 = max(0, int(cols.min()) - pad), min(w, int(cols.max()) + pad + 1)
+    y0, y1 = max(0, y0 - pad), min(h, y1 + pad)
+    crop = bgr[y0:y1, x0:x1]
+    if crop.shape[0] < 8 or crop.shape[1] < 8:
+        return None
+    scale = target_h / float(max(1, crop.shape[0]))
+    scale = min(max(scale, 0.5), 4.0)
+    return cv2.resize(crop, None, fx=scale * 1.1, fy=scale, interpolation=cv2.INTER_CUBIC)
+
+
+def _pick_exp(cands: list[tuple[int, float, bool]]) -> int:
+    """cands: (exp, conf, pattern_matched). Prefer pattern matches; longer number wins when one is a prefix of the other."""
+    valid = [c for c in cands if c[0] > 0]
+    if not valid:
+        return 0
+    matched = [c for c in valid if c[2]] or valid
+    best = max(matched, key=lambda c: c[1])
+    for c in matched:
+        a, b = str(c[0]), str(best[0])
+        if len(a) > len(b) and a.startswith(b):
+            best = c
+    return best[0]
+
+
 def _has_gold_text(bgr: np.ndarray, min_pixels: int = 10) -> bool:
     """Cheap check: does the crop contain any gold/bright popup-text pixels?"""
     if bgr is None or bgr.size == 0:
@@ -399,6 +452,34 @@ class FishOCRReader:
         res = self.read_catch_verified(name_bgr, exp_bgr)
         return res.fish_name, res.exp
 
+    def _read_exp_fast(self, exp_bgr: np.ndarray) -> tuple[int, list[str]]:
+        """Recognise EXP: isolated gold line first, then a second variant when unsure."""
+        cands: list[tuple[int, float, bool]] = []
+        lines: list[str] = []
+
+        def run(img: np.ndarray) -> tuple[int, float, bool]:
+            rec_res, _ = self._engine.text_recognizer([img])
+            if not rec_res:
+                return 0, 0.0, False
+            text = str(rec_res[0][0])
+            try:
+                conf = float(rec_res[0][1])
+            except (IndexError, TypeError, ValueError):
+                conf = 0.0
+            lines.append(text)
+            return parse_exp([text]), conf, bool(_EXP_PATTERN.search(text))
+
+        iso = _isolate_gold_line(exp_bgr)
+        first = run(iso) if iso is not None else (0, 0.0, False)
+        cands.append(first)
+        if iso is None or first[0] == 0 or first[1] < 0.85 or not first[2]:
+            cands.append(run(_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15)))
+            if first[0] and cands[-1][0] and first[0] != cands[-1][0] and iso is not None:
+                # Disagreement: a third look with a different scale of the isolated line.
+                alt = cv2.resize(iso, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
+                cands.append(run(alt))
+        return _pick_exp(cands), lines
+
     def read_catch_verified(
         self,
         name_bgr: Optional[np.ndarray],
@@ -421,16 +502,12 @@ class FishOCRReader:
             )
             if rec_res:
                 name_lines.append(str(rec_res[0][0]))
+        exp = 0
         if has_exp:
-            rec_res, _ = self._engine.text_recognizer(
-                [_preprocess_gold_text(exp_bgr, pad=10, stretch_x=1.15)]
-            )
-            if rec_res:
-                exp_lines.append(str(rec_res[0][0]))
+            exp, exp_lines = self._read_exp_fast(exp_bgr)
 
         fish_name, is_shiny, raw_clean = _parse_name_detail(name_lines, stars)
         name_changed = bool(fish_name) and fish_name != snap_to_fishdex(raw_clean)
-        exp = parse_exp(exp_lines)
 
         # Fallback: if fast recognition missed EXP (e.g. 2-line "You've gained\n10 exp" or offset ROI),
         # run text detection on the tiny EXP crop so EXP is never dropped.
