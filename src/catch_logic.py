@@ -22,6 +22,7 @@ class CatchDecision:
     stars_only: bool = False
     verification_failed: bool = False
     raw_name: str = ""
+    raw_exp: str = ""
     official_stars: Optional[int] = None
     name_changed: bool = False
     rating_mismatch: bool = False
@@ -65,6 +66,7 @@ def resolve_catch(
                 record=True,
                 stars=official if use_official else stars,
                 raw_name=getattr(res, "raw_name", "") or "",
+                raw_exp=str(getattr(res, "raw_exp", "") or ""),
                 official_stars=official,
                 name_changed=bool(getattr(res, "name_changed", False)),
                 rating_mismatch=bool(valid and official is not None and official != stars),
@@ -93,14 +95,14 @@ def save_failed_crops(
 ) -> None:
     """Save failing OCR crops as PNGs for tuning, keeping only the newest `keep` files. Never raises."""
     try:
-        import cv2
+        from .imageio import imwrite_unicode
 
         out_dir.mkdir(parents=True, exist_ok=True)
         ts = time.strftime("%Y%m%d_%H%M%S", time.localtime(now)) + f"_{int((time.time() % 1) * 1000):03d}"
         for idx, (name_frame, exp_frame) in enumerate(crop_pairs):
             for label, img in (("name", name_frame), ("exp", exp_frame)):
                 if img is not None and getattr(img, "size", 0) > 0:
-                    cv2.imwrite(str(out_dir / f"{prefix}{ts}_{idx}_{label}.png"), img)
+                    imwrite_unicode(out_dir / f"{prefix}{ts}_{idx}_{label}.png", img)
         files = sorted(_kind_files(out_dir, prefix), key=lambda p: (p.stat().st_mtime, p.name))
         for old in files[: max(0, len(files) - keep)]:
             try:

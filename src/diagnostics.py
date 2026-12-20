@@ -23,12 +23,12 @@ def save_energy_frame(out_dir: Path, frame, keep: int = 20, now: Optional[float]
             return False
         if frame is None or getattr(frame, "size", 0) == 0:
             return False
-        import cv2
+        from .imageio import imwrite_unicode
 
         _last_energy_save = mono
         out_dir.mkdir(parents=True, exist_ok=True)
         ts = time.strftime("%Y%m%d_%H%M%S", time.localtime(now)) + f"_{int((time.time() % 1) * 1000):03d}"
-        cv2.imwrite(str(out_dir / f"energy_{ts}.png"), frame)
+        imwrite_unicode(out_dir / f"energy_{ts}.png", frame)
         files = sorted(_kind_files(out_dir, "energy_"), key=lambda p: (p.stat().st_mtime, p.name))
         for old in files[: max(0, len(files) - keep)]:
             try:
@@ -118,6 +118,7 @@ def log_catch(
     official_stars,
     exp: int,
     keep: int = _CATCH_LOG_KEEP,
+    raw_exp: str = "",
 ) -> bool:
     """Append one line per recorded catch to catches.log, trimmed to the last `keep` lines. Never raises."""
     try:
@@ -127,11 +128,11 @@ def log_catch(
         line = (
             f"{time.strftime('%Y-%m-%d %H:%M:%S')}\tstars={stars}\traw={raw!r}\t"
             f"name={fish_name!r}\tofficial={official_stars if official_stars is not None else '-'}\t"
-            f"exp={exp}\n"
+            f"exp={exp}\traw_exp={str(raw_exp).replace(chr(10), ' ').replace(chr(9), ' ')!r}\n"
         )
         with open(path, "a", encoding="utf-8") as f:
             f.write(line)
-        if path.stat().st_size > keep * 120:
+        if path.stat().st_size > keep * 160:
             lines = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
             if len(lines) > keep:
                 path.write_text("".join(lines[-keep:]), encoding="utf-8")

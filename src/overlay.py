@@ -2261,6 +2261,7 @@ class StarTrackerOverlay:
                             decision.fish_name,
                             decision.official_stars,
                             decision.exp,
+                            raw_exp=decision.raw_exp,
                         )
                         if decision.fish_name and (decision.name_changed or decision.rating_mismatch):
                             save_failed_crops(

@@ -126,6 +126,7 @@ class CatchOCRResult:
     official_stars: Optional[int] = None
     is_shiny: bool = False
     raw_name: str = ""
+    raw_exp: str = ""
     name_exact: bool = False  # cleaned OCR name was already an exact FishDex name (no fuzzy snap)
     name_changed: bool = False  # star disambiguation picked a different name than the plain closest
 
@@ -538,6 +539,7 @@ class FishOCRReader:
             if det_res:
                 det_lines = [str(item[1]) for item in det_res if len(item) >= 2 and item[1]]
                 exp = parse_exp(det_lines)
+                exp_lines = list(exp_lines) + [f"det:{l}" for l in det_lines]
 
         has_caught_kw = any(_CAUGHT_KEYWORD_PATTERN.search(line) for line in name_lines)
         is_popup = (exp > 0) or has_caught_kw
@@ -549,6 +551,7 @@ class FishOCRReader:
             official_stars=official_stars,
             is_shiny=is_shiny,
             raw_name=" | ".join(name_lines),
+            raw_exp=" | ".join(str(l) for l in exp_lines),
             name_changed=name_changed,
             name_exact=bool(fish_name) and is_fishdex_name(raw_clean),
         )
