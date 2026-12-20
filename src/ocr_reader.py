@@ -105,7 +105,11 @@ def snap_to_fishdex(name: str, cutoff: float = 0.78, stars: Optional[int] = None
 
 # Matches e.g. "10 exp", "10exp", "1,250 XP", "+25 exp", and minor OCR typos ("10 eyp", "10 ep", "10 ex")
 # Trailing letters/junk after exp/xp are tolerated ("12 expd", "12exp.", "12 exp!"); the short typos still need a word end.
-_EXP_PATTERN = re.compile(r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp|eyp|ekp|(?:ep|ex)\b)", re.IGNORECASE)
+# Turkish client: "27 tecrübe" and OCR variants ("tecrube", "tecrub", "tecrüb", "tecru", "tecr", "tecube").
+_EXP_PATTERN = re.compile(
+    r"\+?\s*(\d[\d,\.]*)\s*(?:exp|xp|eyp|ekp|(?:ep|ex)\b|tec(?:r[uüû]?b?|[uüû]b))",
+    re.IGNORECASE,
+)
 _CM_PATTERN = re.compile(r"\bcm\b", re.IGNORECASE)
 # Matches English "CAUGHT!" / OCR typos and Turkish "YAKALANDI!" / "AKALANDI" + trailing junk
 _CAUGHT_SUFFIX_PATTERN = re.compile(

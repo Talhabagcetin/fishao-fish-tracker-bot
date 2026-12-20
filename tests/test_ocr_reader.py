@@ -75,6 +75,44 @@ class CatchOCRTests(unittest.TestCase):
                     crop = big[8 + dy : 8 + dy + h, 8 + dx : 8 + dx + w]
                     self.assertEqual(self.reader.read_catch_verified(None, crop).exp, want, (fname, dx, dy))
 
+    def test_parse_exp_turkish_variants(self):
+        for text, want in [("27 tecrübe", 27), ("27 tecrube", 27), ("27tecrube", 27), ("27 tecrub", 27),
+                           ("27 tecrüb", 27), ("27 tecr", 27), ("27 tecru", 27), ("27 tecrubed", 27),
+                           ("+27 tecrube", 27), ("27 TECRÜBE", 27), ("27 tecube", 27),
+                           ("Kazandığın 27 tecrube", 27), ("Kazand1gin 5 27 tecrube", 27),
+                           ("1,250 tecrube", 1250)]:
+            self.assertEqual(parse_exp([text]), want, text)
+        self.assertEqual(parse_exp(["37 cm"]), 0)
+        self.assertEqual(parse_exp(["Kazandığın"]), 0)
+        self.assertEqual(parse_exp(["37 cm", "27 tecrube"]), 27)
+
+    def test_turkish_popup_fast_path(self):
+        from src.config import DetectorConfig
+        from src.detector import StarDetector, is_fishdex_button_visible
+        img = cv2.imread(str(FIX / "popup_tr_27_tecrube.png"))
+        self.assertIsNotNone(img)
+        H, W = img.shape[:2]
+
+        def sub(f):
+            return img[int(f[1] * H):int(f[3] * H), int(f[0] * W):int(f[2] * W)]
+
+        name, exp = sub((0.08, 0.0, 0.92, 0.12)), sub((0.65, 0.80, 0.99, 0.99))
+        with mock.patch.object(self.reader, "_detect_small", wraps=self.reader._detect_small) as spy:
+            res = self.reader.read_catch_verified(name, exp)
+        spy.assert_not_called()
+        self.assertEqual(res.exp, 27)
+        self.assertEqual(res.fish_name, "Tembel Morina Balığı")
+        self.assertEqual(res.official_stars, 2)
+        self.assertTrue(is_fishdex_button_visible(sub((0.38, 0.84, 0.66, 0.96))))
+        self.assertEqual(StarDetector(DetectorConfig()).detect(sub((0.67, 0.68, 0.98, 0.79))).stars, 2)
+        # crop-shift sweep
+        h, w = exp.shape[:2]
+        big = cv2.copyMakeBorder(exp, 8, 8, 8, 8, cv2.BORDER_REPLICATE)
+        for dy in range(-6, 7, 2):
+            for dx in range(-6, 7, 2):
+                crop = big[8 + dy:8 + dy + h, 8 + dx:8 + dx + w]
+                self.assertEqual(self.reader.read_catch_verified(None, crop).exp, 27, (dx, dy))
+
 
 if __name__ == "__main__":
     unittest.main()

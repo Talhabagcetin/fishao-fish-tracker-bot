@@ -1,5 +1,5 @@
 """Single source of truth for the app version."""
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 APP_CHANNEL = "beta"
 
 
