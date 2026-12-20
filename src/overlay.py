@@ -17,6 +17,7 @@ from .capture import ScreenCapturer
 from .catch_logic import resolve_catch, save_failed_crops
 from .config import AppConfig, ROI
 from .diagnostics import log_catch, save_energy_frame, write_info_once
+from .energy_counting import should_count_energy
 from .detector import (
     CatchStateMachine,
     DetectionResult,
@@ -970,6 +971,9 @@ class StarTrackerOverlay:
         )
 
         self.running = self.config.roi is not None
+        # energy counting: independent of the catch box; only an explicit Pause or an open selector stops it
+        self._user_paused = False
+        self._selector_open = False
         # Game-window tracking: UI thread uses its own tracker; the capture worker has another.
         self._game_status: str = STATUS_OK  # global: ok / minimized / not_found
         self._popup_resized = False
@@ -1724,6 +1728,7 @@ class StarTrackerOverlay:
             self._select_popup_roi()
             return
         self.running = not self.running
+        self._user_paused = not self.running
         with self._state_lock:
             self.state_machine.reset()
         self._refresh_stats()
@@ -1752,6 +1757,7 @@ class StarTrackerOverlay:
     def _select_popup_roi(self) -> None:
         was_running = self.running
         self.running = False
+        self._selector_open = True
         self.root.withdraw()
 
         def _on_selected(popup: ROI) -> None:
@@ -1761,11 +1767,14 @@ class StarTrackerOverlay:
                 self.config.save()
                 self.state_machine.reset()
                 self._roi_epoch += 1
+            self._selector_open = False
+            self._user_paused = False
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
 
         def _on_cancel() -> None:
+            self._selector_open = False
             self.running = was_running
             self.root.deiconify()
             self._refresh_stats()
@@ -1780,6 +1789,7 @@ class StarTrackerOverlay:
     def _select_energy_roi(self) -> None:
         was_running = self.running
         self.running = False
+        self._selector_open = True
         self.root.withdraw()
 
         def _on_selected(energy_roi: ROI) -> None:
@@ -1790,11 +1800,15 @@ class StarTrackerOverlay:
             with self._session_lock:
                 self.session.energy_tracker.reset_baseline()
             self._ocr_queue.put(("reset_energy_cache",))
+            self._selector_open = False
             self.running = was_running or (self.config.roi is not None or self.config.popup_roi is not None)
+            if self.running:
+                self._user_paused = False
             self.root.deiconify()
             self._refresh_stats()
 
         def _on_cancel() -> None:
+            self._selector_open = False
             self.running = was_running
             self.root.deiconify()
             self._refresh_stats()
@@ -1809,6 +1823,7 @@ class StarTrackerOverlay:
     def _select_roi(self) -> None:
         was_running = self.running
         self.running = False
+        self._selector_open = True
         self.root.withdraw()
 
         def _on_selected(roi: ROI) -> None:
@@ -1818,11 +1833,14 @@ class StarTrackerOverlay:
                 self.config.save()
                 self.state_machine.reset()
                 self._roi_epoch += 1
+            self._selector_open = False
+            self._user_paused = False
             self.running = True
             self.root.deiconify()
             self._refresh_stats()
 
         def _on_cancel() -> None:
+            self._selector_open = False
             self.running = was_running
             self.root.deiconify()
             self._refresh_stats()
@@ -2277,7 +2295,12 @@ class StarTrackerOverlay:
                         prev_cur_energy = self.session.current_energy
                         prev_energy = self.session.energy_used
                         # while paused / not started the tracker only follows the value (no counting)
-                        self.session.energy_tracker.update(energy_val, counting=bool(self.running))
+                        self.session.energy_tracker.update(energy_val, counting=should_count_energy(
+                                self.config.energy_roi is not None,
+                                self._user_paused,
+                                self._selector_open or self._cal_open,
+                            ),
+                        )
                         changed = (
                             self.session.current_energy != prev_cur_energy
                             or self.session.energy_used != prev_energy
