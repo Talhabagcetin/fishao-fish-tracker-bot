@@ -687,7 +687,7 @@ class PricesWindow:
             self.cb_bait.set(bait_vals[0])
 
         self._energy_label_to_id.clear()
-        bait_vals = []
+        energy_vals = []
         sel_energy_txt = ""
         for item in self.gear.energy_packs:
             txt = item.display_name(lang)
