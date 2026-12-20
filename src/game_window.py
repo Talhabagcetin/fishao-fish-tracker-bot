@@ -16,6 +16,11 @@ GAME_TITLE_PREFIX = "FISHAO -"
 TRACKER_TITLE = "FISHAO Star Tracker"
 SIZE_TOLERANCE_PX = 2
 
+
+def is_game_title(title: str) -> bool:
+    """Game window titles start with "FISHAO -"; our own window (any version suffix) never counts."""
+    return title.startswith(GAME_TITLE_PREFIX) and TRACKER_TITLE not in title
+
 STATUS_OK = "ok"
 STATUS_MOVED = "moved"
 STATUS_RESIZED = "resized"
@@ -158,7 +163,7 @@ def find_game_window() -> Optional[int]:
         try:
             if u.IsWindowVisible(h):
                 title = _window_title(h)
-                if title.startswith(GAME_TITLE_PREFIX) and title != TRACKER_TITLE:
+                if is_game_title(title):
                     found.append(int(h))
                     return False
         except Exception:

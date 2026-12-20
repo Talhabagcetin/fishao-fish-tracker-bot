@@ -44,6 +44,7 @@ from .paths import app_runtime_dir, bundle_assets_dir
 from .prices import FishPriceService, needs_refresh
 from .roi_selector import ROISelector
 from .session import SessionTracker
+from .version import APP_CHANNEL, APP_VERSION, display_version
 
 # Modern Dark Gaming-HUD Palette (GitHub Dark / Slate inspired)
 PRICE_AUTO_CHECK_MS = 10 * 60 * 1000  # check for a new market cycle every 10 minutes
@@ -86,12 +87,14 @@ def apply_app_icon(root: tk.Misc) -> None:
         assets = bundle_assets_dir()
         ico = assets / "icon.ico"
         png = assets / "logo.png"
+        done = False
         if sys.platform == "win32" and ico.exists():
             try:
                 root.iconbitmap(default=str(ico))
+                done = True
             except Exception:
                 pass
-        if png.exists():
+        if not done and png.exists():
             try:
                 photo = tk.PhotoImage(file=str(png))
                 root._app_icon_photo = photo  # keep a reference
@@ -1013,7 +1016,7 @@ class StarTrackerOverlay:
         self._schedule_clock()
 
     def _build_ui(self) -> None:
-        self.root.title("FISHAO Star Tracker")
+        self.root.title(f"FISHAO Star Tracker {display_version()}")
         self.root.configure(bg=BG_APP)
         self.root.attributes("-topmost", True)
         self.root.attributes("-alpha", self.config.overlay_alpha)
@@ -1048,6 +1051,21 @@ class StarTrackerOverlay:
             fg=TEXT_MAIN,
             font=("Segoe UI", 9, "bold"),
         ).pack(side=tk.LEFT)
+        tk.Label(
+            header,
+            text=APP_CHANNEL.upper(),
+            bg=CYAN,
+            fg=BG_APP,
+            font=("Segoe UI", 6, "bold"),
+            padx=4,
+        ).pack(side=tk.LEFT, padx=(4, 0))
+        tk.Label(
+            header,
+            text=f"v{APP_VERSION}",
+            bg=BG_CARD,
+            fg=TEXT_DIM,
+            font=("Segoe UI", 7),
+        ).pack(side=tk.LEFT, padx=(4, 0))
 
         self.btn_mini = tk.Button(
             header,

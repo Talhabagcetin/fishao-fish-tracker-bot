@@ -8,6 +8,7 @@ from src.config import AppConfig, ROI
 from src.game_window import (
     anchor_to_rect,
     decide_status,
+    is_game_title,
     migrate_anchors,
     set_group_anchor,
     shift_roi,
@@ -137,6 +138,19 @@ class GameWindowHelperTests(unittest.TestCase):
             self.assertIsNone(loaded.energy_roi)
             self.assertIsNone(loaded.energy_anchor)
             self.assertEqual(loaded.selected_bait_id, 3)
+
+
+class TitleFilterTests(unittest.TestCase):
+    def test_own_window_excluded(self):
+        from src.version import display_version
+        self.assertFalse(is_game_title("FISHAO Star Tracker"))
+        self.assertFalse(is_game_title(f"FISHAO Star Tracker {display_version()}"))
+        self.assertFalse(is_game_title("FISHAO - FISHAO Star Tracker v1.0.0 Beta"))
+
+    def test_game_titles_match(self):
+        self.assertTrue(is_game_title("FISHAO - Reborn"))
+        self.assertTrue(is_game_title("FISHAO - Something"))
+        self.assertFalse(is_game_title("Notepad"))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 from .catch_logic import _kind_files
+from .version import display_version
 
 _ENERGY_MIN_INTERVAL_S = 10.0
 _last_energy_save = 0.0
@@ -89,7 +90,7 @@ def write_info_once(out_dir: Path, popup_roi=None, energy_roi=None, version: str
             game = "unknown"
         lines = [
             f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} ---",
-            f"app_version: {version or 'n/a'}",
+            f"app_version: {version or display_version()}",
             f"cpu: {platform.processor() or 'unknown'}",
             f"screen: {screen}",
             f"dpi_scale: {_dpi_scale()}",
