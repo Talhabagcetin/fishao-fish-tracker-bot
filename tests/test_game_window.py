@@ -19,7 +19,7 @@ from src.game_window import (
 def _cfg() -> AppConfig:
     cfg = AppConfig()
     cfg.set_popup_roi(ROI(500, 300, 400, 300))
-    cfg.bait_roi = ROI(120, 90, 60, 20)
+    cfg.energy_roi = ROI(120, 90, 60, 20)
     return cfg
 
 
@@ -51,51 +51,51 @@ class GameWindowHelperTests(unittest.TestCase):
     def test_set_group_anchor_only_touches_that_group(self):
         cfg = _cfg()
         cfg.popup_anchor = ROI(100, 100, 1280, 720)
-        cfg.bait_anchor = ROI(100, 100, 1280, 720)
-        # window was resized; user reselects only bait
-        set_group_anchor(cfg, "bait", (100, 100, 1600, 900))
-        self.assertEqual(cfg.bait_anchor, ROI(100, 100, 1600, 900))
+        cfg.energy_anchor = ROI(100, 100, 1280, 720)
+        # window was resized; user reselects only energy
+        set_group_anchor(cfg, "energy", (100, 100, 1600, 900))
+        self.assertEqual(cfg.energy_anchor, ROI(100, 100, 1600, 900))
         self.assertEqual(cfg.popup_anchor, ROI(100, 100, 1280, 720))
         cur = (100, 100, 1600, 900)
         self.assertEqual(decide_status(anchor_to_rect(cfg.popup_anchor), cur)[0], "resized")
-        self.assertEqual(decide_status(anchor_to_rect(cfg.bait_anchor), cur)[0], "ok")
+        self.assertEqual(decide_status(anchor_to_rect(cfg.energy_anchor), cur)[0], "ok")
 
-    def test_popup_resized_bait_ok(self):
+    def test_popup_resized_energy_ok(self):
         cfg = _cfg()
         cfg.popup_anchor = ROI(0, 0, 1000, 800)
-        cfg.bait_anchor = ROI(0, 0, 1280, 720)
+        cfg.energy_anchor = ROI(0, 0, 1280, 720)
         cur = (50, 0, 1280, 720)
         self.assertEqual(decide_status(anchor_to_rect(cfg.popup_anchor), cur)[0], "resized")
-        self.assertEqual(decide_status(anchor_to_rect(cfg.bait_anchor), cur), ("moved", 50, 0))
+        self.assertEqual(decide_status(anchor_to_rect(cfg.energy_anchor), cur), ("moved", 50, 0))
 
     def test_set_group_anchor_game_missing_clears(self):
         cfg = _cfg()
-        cfg.bait_anchor = ROI(1, 1, 10, 10)
-        set_group_anchor(cfg, "bait", None)
-        self.assertIsNone(cfg.bait_anchor)
+        cfg.energy_anchor = ROI(1, 1, 10, 10)
+        set_group_anchor(cfg, "energy", None)
+        self.assertIsNone(cfg.energy_anchor)
 
     def test_migration_adopts_current_rect_per_group(self):
         cfg = _cfg()
         self.assertFalse(migrate_anchors(cfg, None))
         self.assertTrue(migrate_anchors(cfg, (10, 20, 800, 600)))
         self.assertEqual(cfg.popup_anchor, ROI(10, 20, 800, 600))
-        self.assertEqual(cfg.bait_anchor, ROI(10, 20, 800, 600))
+        self.assertEqual(cfg.energy_anchor, ROI(10, 20, 800, 600))
         cfg2 = AppConfig()
-        cfg2.bait_roi = ROI(1, 1, 5, 5)
+        cfg2.energy_roi = ROI(1, 1, 5, 5)
         migrate_anchors(cfg2, (0, 0, 9, 9))
         self.assertIsNone(cfg2.popup_anchor)
-        self.assertIsNotNone(cfg2.bait_anchor)
+        self.assertIsNotNone(cfg2.energy_anchor)
 
     def test_config_round_trip_with_anchor(self):
         cfg = _cfg()
         cfg.popup_anchor = ROI(1, 2, 3, 4)
-        cfg.bait_anchor = ROI(5, 6, 7, 8)
+        cfg.energy_anchor = ROI(5, 6, 7, 8)
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "config.json"
             cfg.save(p)
             loaded = AppConfig.load(p)
             self.assertEqual(loaded.popup_anchor, ROI(1, 2, 3, 4))
-            self.assertEqual(loaded.bait_anchor, ROI(5, 6, 7, 8))
+            self.assertEqual(loaded.energy_anchor, ROI(5, 6, 7, 8))
             cfg.popup_anchor = None
             cfg.save(p)
             self.assertIsNone(AppConfig.load(p).popup_anchor)
@@ -109,12 +109,34 @@ class GameWindowHelperTests(unittest.TestCase):
             cfg.save(p)
             raw = json.loads(p.read_text(encoding="utf-8"))
             raw.pop("popup_anchor", None)
-            raw.pop("bait_anchor", None)
+            raw.pop("energy_anchor", None)
             raw["game_anchor"] = {"left": 1, "top": 2, "width": 3, "height": 4}
             p.write_text(json.dumps(raw), encoding="utf-8")
             loaded = AppConfig.load(p)
             self.assertEqual(loaded.popup_anchor, ROI(1, 2, 3, 4))
-            self.assertEqual(loaded.bait_anchor, ROI(1, 2, 3, 4))
+            self.assertEqual(loaded.energy_anchor, ROI(1, 2, 3, 4))
+
+    def test_old_config_with_bait_roi_still_loads(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "config.json"
+            p.write_text(
+                json.dumps(
+                    {
+                        "popup_roi": {"left": 1, "top": 2, "width": 30, "height": 40},
+                        "bait_roi": {"left": 5, "top": 6, "width": 7, "height": 8},
+                        "bait_anchor": {"left": 1, "top": 2, "width": 3, "height": 4},
+                        "selected_bait_id": 3,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            loaded = AppConfig.load(p)
+            self.assertEqual(loaded.popup_roi, ROI(1, 2, 30, 40))
+            self.assertIsNone(loaded.energy_roi)
+            self.assertIsNone(loaded.energy_anchor)
+            self.assertEqual(loaded.selected_bait_id, 3)
 
 
 if __name__ == "__main__":

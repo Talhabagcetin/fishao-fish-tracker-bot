@@ -23,57 +23,48 @@ class CatchEvent:
     is_shiny: bool = False
 
 
-class BaitEnergyTracker:
-    """Tracks energy spent from a bait stack counter (-1 bait = +1 energy used).
+class EnergyTracker:
+    """Counts spent energy from the game's energy counter (each cast costs 1 energy).
 
-    Anti-overcount & anti-glitch rules tailored to FISHAO mechanics:
-    - Real casts drop bait by 1 (or 2 if one poll was briefly occluded), confirmed by
-      `confirm_reads` consecutive identical reads.
-    - Tiny upward flickers (+1..+4, e.g. OCR reading 83 as 84 then back to 83) are ignored
-      because FISHAO bait packs are always bought in >=5 packs; prevents fake +1 energy!
-    - Mid-size drops (-2..-9, e.g. OCR reading 88 as 83) are ignored as glitches, unless the same
-      reading stays stable for `sustained_drop_reads` reads: then a cast was really missed (icon
-      covered/unreadable), so the baseline resyncs and exactly +1 energy is added (never more).
-    - A 1-drop rejected by the cast cooldown is not lost: the baseline stays put, so the next
-      confirmed read after the cooldown counts it.
-    - Real bait purchases (increase >= 5) or stack switches (drop >= 10) require 3 stable reads
-      to update the baseline with +0 energy.
+    - A confirmed DROP of 1..`max_cast_drop` (9) adds that many to `energy_used`. A 1-drop needs
+      `confirm_reads` identical reads (and respects the cast cooldown); a 2..9 drop must stay stable for
+      `sustained_drop_reads` reads, so a one-off misread (e.g. 88 -> 83) never creates fake casts.
+    - A bigger drop (>= `max_cast_drop` + 1) only re-baselines after `rebaseline_reads` stable reads.
+    - An INCREASE (drink / refill / regeneration) never touches `energy_used`; after `rebaseline_reads`
+      stable reads the baseline simply moves up so later decreases are counted from the new value.
+    - Unreadable frames (None) are ignored and break the confirmation streak.
     """
 
     def __init__(
         self,
         confirm_reads: int = 2,
-        max_cast_drop: int = 1,
-        min_buy_increase: int = 5,
-        min_switch_drop: int = 10,
-        switch_confirm_reads: int = 3,
+        max_cast_drop: int = 9,
+        rebaseline_reads: int = 3,
         min_cast_interval_s: float = 1.2,
-        sustained_drop_reads: int = 6,
+        sustained_drop_reads: int = 4,
     ) -> None:
         self.confirm_reads = max(1, confirm_reads)
         self.max_cast_drop = max(1, max_cast_drop)
-        self.min_buy_increase = max(2, min_buy_increase)
-        self.min_switch_drop = max(max_cast_drop + 1, min_switch_drop)
-        self.switch_confirm_reads = max(self.confirm_reads, switch_confirm_reads)
+        self.rebaseline_reads = max(self.confirm_reads, rebaseline_reads)
         self.min_cast_interval_s = max(0.0, min_cast_interval_s)
-        self.sustained_drop_reads = max(self.switch_confirm_reads, sustained_drop_reads)
+        self.sustained_drop_reads = max(self.rebaseline_reads, sustained_drop_reads)
         self.reset()
 
     def reset(self) -> None:
-        self.current_bait: Optional[int] = None
+        self.current_energy: Optional[int] = None
         self.energy_used: int = 0
         self._pending_val: Optional[int] = None
         self._pending_count: int = 0
         self._last_cast_ts: float = 0.0
 
     def reset_baseline(self) -> None:
-        """Reset only the bait baseline (e.g. when re-selecting ROI) while keeping energy_used."""
-        self.current_bait = None
+        """Forget the energy baseline (e.g. when re-selecting the ROI) while keeping energy_used."""
+        self.current_energy = None
         self._pending_val = None
         self._pending_count = 0
 
     def update(self, reading: Optional[int], now: Optional[float] = None) -> int:
-        """Feed latest OCR bait count. Returns newly added energy delta (0 or 1)."""
+        """Feed the latest OCR energy value. Returns the newly counted energy spent (0 if none)."""
         if reading is None or reading < 0:
             self._pending_val = None
             self._pending_count = 0
@@ -88,45 +79,37 @@ class BaitEnergyTracker:
         if self._pending_count < self.confirm_reads:
             return 0
 
-        # Establish initial baseline
-        if self.current_bait is None:
-            self.current_bait = reading
+        if self.current_energy is None:
+            self.current_energy = reading
             return 0
-
-        if reading == self.current_bait:
+        if reading == self.current_energy:
             return 0
 
         ts = time.monotonic() if now is None else now
 
-        # Case 1: Bait decreased
-        if reading < self.current_bait:
-            drop = self.current_bait - reading
-            if drop <= self.max_cast_drop:
+        if reading < self.current_energy:
+            drop = self.current_energy - reading
+            if drop == 1:
                 if (ts - self._last_cast_ts) < self.min_cast_interval_s:
-                    return 0
-                self.energy_used += drop
-                self.current_bait = reading
-                self._last_cast_ts = ts
-                return drop
-            if drop >= self.min_switch_drop and self._pending_count >= self.switch_confirm_reads:
-                # Switched to a smaller bait stack -> update baseline without adding energy
-                self.current_bait = reading
-                return 0
-            if drop < self.min_switch_drop and self._pending_count >= self.sustained_drop_reads:
-                # Stable 2..9 drop: a cast was missed -> resync, strictly +1 energy
+                    return 0  # baseline stays; counted on a later confirmed read after the cooldown
                 self.energy_used += 1
-                self.current_bait = reading
+                self.current_energy = reading
                 self._last_cast_ts = ts
                 return 1
-            # Short-lived drops of 2..9 (e.g. 88 -> 83 OCR misread) are ignored
+            if drop <= self.max_cast_drop:
+                if self._pending_count >= self.sustained_drop_reads:
+                    self.energy_used += drop
+                    self.current_energy = reading
+                    self._last_cast_ts = ts
+                    return drop
+                return 0
+            if self._pending_count >= self.rebaseline_reads:
+                self.current_energy = reading  # big jump (e.g. other account/screen): no casts counted
             return 0
 
-        # Case 2: Bait increased
-        increase = reading - self.current_bait
-        if increase >= self.min_buy_increase and self._pending_count >= self.switch_confirm_reads:
-            # Real bait pack purchase or switch to a larger stack -> update baseline (+0 energy)
-            self.current_bait = reading
-        # Tiny increases (+1..+4 like 83 -> 84) are OCR glitches -> ignore so returning to 83 won't add +1!
+        # Energy increased (drink / refill / regen): never counted, just follow the new value
+        if self._pending_count >= self.rebaseline_reads:
+            self.current_energy = reading
         return 0
 
 
@@ -137,22 +120,22 @@ class SessionTracker:
         p = Path(sessions_dir)
         self.sessions_dir = p if p.is_absolute() else (app_runtime_dir() / p)
         self._next_id = 1
-        self.bait_tracker = BaitEnergyTracker()
+        self.energy_tracker = EnergyTracker()
         self.reset()
 
     def reset(self) -> None:
         self.started_at: datetime = datetime.now()
         self.counts: dict[int, int] = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
         self.history: list[CatchEvent] = []
-        self.bait_tracker.reset()
+        self.energy_tracker.reset()
 
     @property
     def energy_used(self) -> int:
-        return self.bait_tracker.energy_used
+        return self.energy_tracker.energy_used
 
     @property
-    def current_bait(self) -> Optional[int]:
-        return self.bait_tracker.current_bait
+    def current_energy(self) -> Optional[int]:
+        return self.energy_tracker.current_energy
 
     def record_catch(
         self,

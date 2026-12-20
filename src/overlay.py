@@ -16,7 +16,7 @@ from PIL import Image, ImageTk
 from .capture import ScreenCapturer
 from .catch_logic import resolve_catch, save_failed_crops
 from .config import AppConfig, ROI
-from .diagnostics import log_catch, save_bait_frame, write_info_once
+from .diagnostics import log_catch, save_energy_frame, write_info_once
 from .detector import (
     CatchStateMachine,
     DetectionResult,
@@ -684,7 +684,7 @@ class PricesWindow:
             self.cb_bait.set(bait_vals[0])
 
         self._energy_label_to_id.clear()
-        energy_vals = []
+        bait_vals = []
         sel_energy_txt = ""
         for item in self.gear.energy_packs:
             txt = item.display_name(lang)
@@ -970,7 +970,7 @@ class StarTrackerOverlay:
         # Game-window tracking: UI thread uses its own tracker; the capture worker has another.
         self._game_status: str = STATUS_OK  # global: ok / minimized / not_found
         self._popup_resized = False
-        self._bait_resized = False
+        self._energy_resized = False
         self._ui_game_tracker = GameWindowTracker()
         self._migrate_game_anchor()
         self._mini_mode = False
@@ -984,8 +984,8 @@ class StarTrackerOverlay:
         self._session_lock = threading.Lock()
         self._ui_dirty = threading.Event()
         self._ocr_queue: queue.Queue[Optional[tuple]] = queue.Queue()
-        # True while a real bait OCR job is queued/running (at most one at a time)
-        self._bait_job_pending = False
+        # True while a real energy OCR job is queued/running (at most one at a time)
+        self._energy_job_pending = False
         self._latest_preview: Optional[tuple[np.ndarray, DetectionResult, TrackerState]] = None
         self._last_error: Optional[str] = None
 
@@ -1128,7 +1128,7 @@ class StarTrackerOverlay:
         self.lbl_exp = self._make_metric_card(metrics_grid, 1, 0, "metric_exp", "0", CYAN)
         self.lbl_exp_per_cast = self._make_metric_card(metrics_grid, 1, 1, "metric_exp_cast", "0.0", GREEN)
 
-        # ── Energy (Bait-based) Card ──────────────────────────────────────────
+        # ── Energy Card ──────────────────────────────────────────
         energy_card = tk.Frame(
             self.body,
             bg=BG_CARD,
@@ -1149,15 +1149,15 @@ class StarTrackerOverlay:
         )
         self.lbl_energy.pack(side=tk.LEFT)
 
-        self.lbl_bait = tk.Label(
+        self.lbl_energy_now = tk.Label(
             energy_card,
-            text="Yem: -",
+            text="Enerji: -",
             bg=BG_CARD,
             fg=TEXT_MUTED,
             font=("Consolas", 8, "bold"),
             anchor="e",
         )
-        self.lbl_bait.pack(side=tk.RIGHT)
+        self.lbl_energy_now.pack(side=tk.RIGHT)
 
         # ── Clean Market Value Card (opens pop-out PricesWindow) ──────────────
         value_card = tk.Frame(
@@ -1382,8 +1382,8 @@ class StarTrackerOverlay:
 
         self.btn_popup = self._make_btn(btn_row1, "", self._select_popup_roi, primary=True)
         self.btn_popup.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
-        self.btn_bait = self._make_btn(btn_row1, "", self._select_bait_roi)
-        self.btn_bait.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
+        self.btn_energy = self._make_btn(btn_row1, "", self._select_energy_roi)
+        self.btn_energy.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
         self.btn_cal = self._make_btn(btn_row1, "", self._open_calibration)
         self.btn_cal.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=(0, 4))
         self.btn_reset_areas = self._make_btn(btn_row1, "", self._reset_areas)
@@ -1486,7 +1486,7 @@ class StarTrackerOverlay:
             lbl.configure(text=tr(lang, key))
         self.btn_value_details.configure(text=tr(lang, "value_details_link"))
         self.btn_popup.configure(text=tr(lang, "btn_select_popup"))
-        self.btn_bait.configure(text=tr(lang, "btn_select_bait"))
+        self.btn_energy.configure(text=tr(lang, "btn_select_energy"))
         self.btn_cal.configure(text=tr(lang, "btn_calibrate"))
         self.btn_reset_areas.configure(text=tr(lang, "btn_reset_areas"))
         self.btn_undo.configure(text=tr(lang, "btn_undo"))
@@ -1552,7 +1552,7 @@ class StarTrackerOverlay:
             total_exp = self.session.total_exp
             exp_cast = self.session.exp_per_cast
             energy_used = self.session.energy_used
-            current_bait = self.session.current_bait
+            current_energy = self.session.current_energy
             val_cur, val_min, val_max = self.session.compute_value_totals(self.price_service)
             last = self.session.last_event
             summary = self.session.fish_summary()
@@ -1597,12 +1597,12 @@ class StarTrackerOverlay:
             sign = "+" if profit.net_profit_fb >= 0 else ""
             val_text += tr(lang, "value_net_suffix", sign=sign, val=profit.net_profit_fb)
         self.lbl_value.configure(text=val_text)
-        if self.config.bait_roi is None:
-            self.lbl_bait.configure(text=tr(lang, "bait_unset"), fg=TEXT_DIM)
-        elif current_bait is None:
-            self.lbl_bait.configure(text=tr(lang, "bait_reading"), fg=TEXT_MUTED)
+        if self.config.energy_roi is None:
+            self.lbl_energy_now.configure(text=tr(lang, "energy_unset"), fg=TEXT_DIM)
+        elif current_energy is None:
+            self.lbl_energy_now.configure(text=tr(lang, "energy_reading"), fg=TEXT_MUTED)
         else:
-            self.lbl_bait.configure(text=tr(lang, "bait_count", n=current_bait), fg=TEXT_MAIN)
+            self.lbl_energy_now.configure(text=tr(lang, "energy_current", n=current_energy), fg=TEXT_MAIN)
 
         self.lbl_mini_summary.configure(
             text=tr(
@@ -1669,14 +1669,14 @@ class StarTrackerOverlay:
             self.lbl_status_dot.configure(fg=AMBER)
             self.lbl_status.configure(text=tr(lang, "status_no_roi"))
             self.btn_toggle.configure(text=tr(lang, "btn_start"))
-        elif self.running and (self._popup_resized or self._bait_resized) and self._game_status == STATUS_OK:
+        elif self.running and (self._popup_resized or self._energy_resized) and self._game_status == STATUS_OK:
             self.lbl_status_dot.configure(fg=AMBER)
-            if self._popup_resized and self._bait_resized:
+            if self._popup_resized and self._energy_resized:
                 key = "status_game_resized"
             elif self._popup_resized:
                 key = "status_game_resized_popup"
             else:
-                key = "status_game_resized_bait"
+                key = "status_game_resized_energy"
             self.lbl_status.configure(text=tr(lang, key))
             self.btn_toggle.configure(text=tr(lang, "btn_pause"))
         elif self.running and self._game_status == STATUS_MINIMIZED:
@@ -1759,19 +1759,19 @@ class StarTrackerOverlay:
             prompt=tr(self.config.language, "prompt_popup"),
         )
 
-    def _select_bait_roi(self) -> None:
+    def _select_energy_roi(self) -> None:
         was_running = self.running
         self.running = False
         self.root.withdraw()
 
-        def _on_selected(bait_roi: ROI) -> None:
+        def _on_selected(energy_roi: ROI) -> None:
             with self._state_lock:
-                self.config.bait_roi = bait_roi
-                self._anchor_group("bait")
+                self.config.energy_roi = energy_roi
+                self._anchor_group("energy")
                 self.config.save()
             with self._session_lock:
-                self.session.bait_tracker.reset_baseline()
-            self._ocr_queue.put(("reset_bait_cache",))
+                self.session.energy_tracker.reset_baseline()
+            self._ocr_queue.put(("reset_energy_cache",))
             self.running = was_running or (self.config.roi is not None)
             self.root.deiconify()
             self._refresh_stats()
@@ -1785,7 +1785,7 @@ class StarTrackerOverlay:
             self.root,
             on_selected=_on_selected,
             on_cancel=_on_cancel,
-            prompt=tr(self.config.language, "prompt_bait"),
+            prompt=tr(self.config.language, "prompt_energy"),
         )
 
     def _select_roi(self) -> None:
@@ -1873,12 +1873,12 @@ class StarTrackerOverlay:
         self._refresh_stats()
 
     def _reset_areas(self) -> None:
-        """Clear only selected screen ROIs (catch box & bait box) while keeping session stats."""
+        """Clear only selected screen ROIs (catch box & energy box) while keeping session stats."""
         lang = self.config.language
         has_areas = (
             self.config.roi is not None
             or self.config.popup_roi is not None
-            or self.config.bait_roi is not None
+            or self.config.energy_roi is not None
         )
         if not has_areas:
             return
@@ -1891,13 +1891,13 @@ class StarTrackerOverlay:
             return
         self.running = False
         with self._session_lock:
-            self.session.bait_tracker.reset_baseline()
+            self.session.energy_tracker.reset_baseline()
         with self._state_lock:
             self.config.roi = None
             self.config.popup_roi = None
-            self.config.bait_roi = None
+            self.config.energy_roi = None
             self.config.popup_anchor = None
-            self.config.bait_anchor = None
+            self.config.energy_anchor = None
             self.config.save()
             self.state_machine.reset()
         self._refresh_stats()
@@ -1923,15 +1923,15 @@ class StarTrackerOverlay:
         seen_epoch = self._roi_epoch
         prev_stars_sample: Optional[np.ndarray] = None
         last_effective_stars = 0
-        last_bait_poll = 0.0
-        last_ocr_bait_frame: Optional[np.ndarray] = None
-        last_bait_roi = None
+        last_energy_poll = 0.0
+        last_ocr_energy_frame: Optional[np.ndarray] = None
+        last_energy_roi = None
         game_tracker = GameWindowTracker()
         last_game_poll = -1.0
         gw_status = STATUS_OK
-        pop_dx = pop_dy = bait_dx = bait_dy = 0
-        pop_skip = bait_skip = False
-        was_pop_skip = was_bait_skip = False
+        pop_dx = pop_dy = energy_dx = energy_dy = 0
+        pop_skip = energy_skip = False
+        was_pop_skip = was_energy_skip = False
         try:
             while not self._stop_event.is_set():
                 t0 = time.perf_counter()
@@ -1955,32 +1955,32 @@ class StarTrackerOverlay:
                         p_status, n_pdx, n_pdy = decide_status(
                             anchor_to_rect(self.config.popup_anchor), rect, minimized
                         )
-                        b_status, n_bdx, n_bdy = decide_status(
-                            anchor_to_rect(self.config.bait_anchor), rect, minimized
+                        e_status, n_bdx, n_bdy = decide_status(
+                            anchor_to_rect(self.config.energy_anchor), rect, minimized
                         )
                     except Exception:
-                        new_global, p_status, b_status = STATUS_NOT_FOUND, STATUS_NOT_FOUND, STATUS_NOT_FOUND
+                        new_global, p_status, e_status = STATUS_NOT_FOUND, STATUS_NOT_FOUND, STATUS_NOT_FOUND
                         n_pdx = n_pdy = n_bdx = n_bdy = 0
                     if (n_pdx, n_pdy) != (pop_dx, pop_dy):
                         # Reference frame for the star change-gate is stale after a move
                         prev_stars_sample = None
-                    pop_dx, pop_dy, bait_dx, bait_dy = n_pdx, n_pdy, n_bdx, n_bdy
+                    pop_dx, pop_dy, energy_dx, energy_dy = n_pdx, n_pdy, n_bdx, n_bdy
                     pop_skip = p_status == STATUS_RESIZED
-                    bait_skip = b_status == STATUS_RESIZED
+                    energy_skip = e_status == STATUS_RESIZED
                     if (
                         new_global != gw_status
                         or pop_skip != self._popup_resized
-                        or bait_skip != self._bait_resized
+                        or energy_skip != self._energy_resized
                     ):
                         gw_status = new_global
                         self._game_status = new_global
                         self._popup_resized = pop_skip
-                        self._bait_resized = bait_skip
+                        self._energy_resized = energy_skip
                         self._ui_dirty.set()
 
                 global_skip = gw_status == STATUS_MINIMIZED
                 skip_popup = global_skip or pop_skip
-                skip_bait = global_skip or bait_skip
+                skip_energy = global_skip or energy_skip
                 if skip_popup:
                     if not was_pop_skip:
                         # Don't let a half-seen popup get confirmed after the window comes back
@@ -2000,14 +2000,14 @@ class StarTrackerOverlay:
                     name_roi = shift_roi(self.config.get_name_roi(), pop_dx, pop_dy)
                     exp_roi = shift_roi(self.config.get_exp_roi(), pop_dx, pop_dy)
                     guard_roi = shift_roi(self.config.get_popup_guard_roi(), pop_dx, pop_dy)
-                if skip_bait:
-                    if not was_bait_skip:
-                        last_ocr_bait_frame = None
-                        was_bait_skip = True
-                    bait_roi = None
+                if skip_energy:
+                    if not was_energy_skip:
+                        last_ocr_energy_frame = None
+                        was_energy_skip = True
+                    energy_roi = None
                 else:
-                    was_bait_skip = False
-                    bait_roi = shift_roi(self.config.bait_roi, bait_dx, bait_dy)
+                    was_energy_skip = False
+                    energy_roi = shift_roi(self.config.energy_roi, energy_dx, energy_dy)
                 is_running = self.running
                 cal_open = self._cal_open
 
@@ -2096,9 +2096,9 @@ class StarTrackerOverlay:
                                         with self._session_lock:
                                             self.session.record_catch(confirmed, source="auto")
                                         self._ui_dirty.set()
-                                    # Immediately trigger fast bait/energy sync right after a catch
-                                    if bait_roi is not None:
-                                        last_bait_poll = t0 - 0.30
+                                    # Immediately trigger fast energy sync right after a catch
+                                    if energy_roi is not None:
+                                        last_energy_poll = t0 - 0.30
                                     pending_name_frame = None
                                     pending_exp_frame = None
                                     latest_name_frame = None
@@ -2128,29 +2128,29 @@ class StarTrackerOverlay:
                         with self._state_lock:
                             self._last_error = str(exc)
 
-                # Change-gated bait polling: grab the tiny ROI every 0.30s (~0.2ms), but only run OCR when
+                # Change-gated energy polling: grab the tiny ROI every 0.30s (~0.2ms), but only run OCR when
                 # the pixels differ from the last OCR'd frame. An identical frame yields an identical
                 # reading, so the cached value is re-fed to the tracker (no OCR, ~0% CPU while static).
-                if is_running and bait_roi is not None and (t0 - last_bait_poll) >= 0.30:
-                    last_bait_poll = t0
+                if is_running and energy_roi is not None and (t0 - last_energy_poll) >= 0.30:
+                    last_energy_poll = t0
                     try:
-                        if bait_roi != last_bait_roi:
-                            last_bait_roi = bait_roi
-                            last_ocr_bait_frame = None
-                        bait_frame = capturer.grab_bgr(bait_roi)
-                        prev = last_ocr_bait_frame
-                        if prev is None or prev.shape != bait_frame.shape:
+                        if energy_roi != last_energy_roi:
+                            last_energy_roi = energy_roi
+                            last_ocr_energy_frame = None
+                        energy_frame = capturer.grab_bgr(energy_roi)
+                        prev = last_ocr_energy_frame
+                        if prev is None or prev.shape != energy_frame.shape:
                             changed = True
                         else:
-                            diff = np.abs(bait_frame.astype(np.int16) - prev.astype(np.int16))
+                            diff = np.abs(energy_frame.astype(np.int16) - prev.astype(np.int16))
                             changed = int(np.count_nonzero(diff.max(axis=2) > 30)) >= 6
                         if not changed:
-                            self._ocr_queue.put(("bait_cached",))
-                        elif not self._bait_job_pending:
-                            last_ocr_bait_frame = bait_frame.copy()
-                            self._bait_job_pending = True
-                            self._ocr_queue.put(("bait", last_ocr_bait_frame))
-                        # else: a bait OCR is still pending; retry on the next poll
+                            self._ocr_queue.put(("energy_cached",))
+                        elif not self._energy_job_pending:
+                            last_ocr_energy_frame = energy_frame.copy()
+                            self._energy_job_pending = True
+                            self._ocr_queue.put(("energy", last_ocr_energy_frame))
+                        # else: an energy OCR is still pending; retry on the next poll
                     except Exception:
                         pass
 
@@ -2171,7 +2171,7 @@ class StarTrackerOverlay:
             capturer.close()
 
     def _ocr_worker(self) -> None:
-        """Async OCR verifier (~17ms) that records catches and bait energy under lock."""
+        """Async OCR verifier (~17ms) that records catches and spent energy under lock."""
         reader = FishOCRReader()
         _set_current_thread_lowest_priority()
         # Let the window appear before the ~300ms model load; queued items wait (FIFO) and the
@@ -2182,12 +2182,12 @@ class StarTrackerOverlay:
             reader.warmup()
         except Exception:
             pass
-        last_bait_val: Optional[int] = None
+        last_energy_val: Optional[int] = None
         try:
             write_info_once(
                 app_runtime_dir() / "debug_failed",
                 popup_roi=self.config.popup_roi or self.config.roi,
-                bait_roi=self.config.bait_roi,
+                energy_roi=self.config.energy_roi,
             )
         except Exception:
             pass
@@ -2242,24 +2242,24 @@ class StarTrackerOverlay:
                             is_shiny=decision.is_shiny,
                         )
                     self._ui_dirty.set()
-                elif kind == "reset_bait_cache":
-                    reader.reset_bait_box_cache()
-                    last_bait_val = None
-                elif kind in ("bait", "bait_cached"):
-                    if kind == "bait":
+                elif kind == "reset_energy_cache":
+                    reader.reset_energy_cache()
+                    last_energy_val = None
+                elif kind in ("energy", "energy_cached"):
+                    if kind == "energy":
                         try:
-                            last_bait_val = reader.read_bait_count(item[1])
-                            if last_bait_val is None:
-                                save_bait_frame(app_runtime_dir() / "debug_failed", item[1])
+                            last_energy_val = reader.read_energy_count(item[1])
+                            if last_energy_val is None:
+                                save_energy_frame(app_runtime_dir() / "debug_failed", item[1])
                         finally:
-                            self._bait_job_pending = False
-                    bait_val = last_bait_val
+                            self._energy_job_pending = False
+                    energy_val = last_energy_val
                     with self._session_lock:
-                        prev_bait = self.session.current_bait
+                        prev_cur_energy = self.session.current_energy
                         prev_energy = self.session.energy_used
-                        self.session.bait_tracker.update(bait_val)
+                        self.session.energy_tracker.update(energy_val)
                         changed = (
-                            self.session.current_bait != prev_bait
+                            self.session.current_energy != prev_cur_energy
                             or self.session.energy_used != prev_energy
                         )
                     if changed:

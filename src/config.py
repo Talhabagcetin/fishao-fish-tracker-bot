@@ -68,11 +68,11 @@ class DetectorConfig:
 class AppConfig:
     roi: Optional[ROI] = None
     popup_roi: Optional[ROI] = None
-    bait_roi: Optional[ROI] = None
+    energy_roi: Optional[ROI] = None
     # Game client rect (screen px) when each area group was selected.
     # popup group = popup_roi (+ derived star/name/exp/guard) and legacy star-only roi
     popup_anchor: Optional[ROI] = None
-    bait_anchor: Optional[ROI] = None
+    energy_anchor: Optional[ROI] = None
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     language: str = "tr"
     selected_rod_id: int = 1
@@ -123,8 +123,9 @@ class AppConfig:
         popup_data = raw.get("popup_roi")
         popup_roi = ROI(**popup_data) if isinstance(popup_data, dict) else None
 
-        bait_data = raw.get("bait_roi")
-        bait_roi = ROI(**bait_data) if isinstance(bait_data, dict) else None
+        # Old configs stored the bait counter area as "bait_roi"; the tracker reads energy now, so it is ignored.
+        energy_data = raw.get("energy_roi")
+        energy_roi = ROI(**energy_data) if isinstance(energy_data, dict) else None
 
         def _anchor(key: str) -> Optional[ROI]:
             data = raw.get(key)
@@ -134,7 +135,7 @@ class AppConfig:
             return ROI(**data) if isinstance(data, dict) else None
 
         popup_anchor = _anchor("popup_anchor") if (roi or popup_roi) else None
-        bait_anchor = _anchor("bait_anchor") if bait_roi else None
+        energy_anchor = _anchor("energy_anchor") if energy_roi else None
 
         det_data = raw.get("detector")
         if isinstance(det_data, dict):
@@ -147,9 +148,9 @@ class AppConfig:
         return cls(
             roi=roi,
             popup_roi=popup_roi,
-            bait_roi=bait_roi,
+            energy_roi=energy_roi,
             popup_anchor=popup_anchor,
-            bait_anchor=bait_anchor,
+            energy_anchor=energy_anchor,
             detector=detector,
             language=str(raw.get("language", "tr")),
             selected_rod_id=int(raw.get("selected_rod_id", 1)),

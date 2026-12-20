@@ -210,21 +210,18 @@ def parse_exp(texts: list[str]) -> int:
     return 0
 
 
-def parse_bait_count(texts: list[str]) -> Optional[int]:
-    """Extract an integer bait count (e.g. '86', 'x42', '1,200') from bait counter OCR."""
+def parse_energy_count(texts: list[str]) -> Optional[int]:
+    """Extract a 1-5 digit energy value from OCR text (letters commonly confused with digits are mapped)."""
     if not texts:
         return None
-    joined = " ".join(t.strip() for t in texts if t and t.strip()).strip()
-    # Optional leading 'x'/'X' multiplier (e.g. "x42")
-    cleaned = re.sub(r"^[xX×]\s*", "", joined)
-    # Only accept pure numeric-like tokens with at least one actual digit (reject standalone "O"/"l")
-    if not re.fullmatch(r"[0-9OolI,\.\s]+", cleaned) or not re.search(r"\d", cleaned):
+    joined = "".join(t.strip() for t in texts if t and t.strip())
+    if not re.fullmatch(r"[0-9OolI,\.\s]+", joined) or not re.search(r"\d", joined):
         return None
-    normalized = cleaned.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
-    val = _to_int(normalized)
-    if val < 0 or val > 999999:
+    norm = joined.replace("O", "0").replace("o", "0").replace("l", "1").replace("I", "1")
+    digits = re.sub(r"\D", "", norm)
+    if not 1 <= len(digits) <= 5:
         return None
-    return val
+    return int(digits)
 
 
 def _to_int(raw_num: str) -> int:
@@ -354,69 +351,64 @@ def _enforce_single_thread_onnx() -> None:
 
 
 # Small DBNet resize limits (limit_type, limit_side_len); the engine default 'min/736' costs 150-500ms
-_BAIT_DET_LIMIT = ("max", 256)
+_ENERGY_DET_LIMIT = ("max", 256)
 _EXP_DET_LIMIT = ("min", 200)
 
 
-def _locate_bait_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
-    """Find FISHAO's white bait number (dark outline or coloured badge) inside an icon and return an upscaled tight crop.
+def _locate_energy_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
+    """Find the dark-brown energy number on the cream pill and return a tight crop upscaled to ~40px height.
 
-    Pure OpenCV (~0.3ms): bright low-saturation mask -> connected components of digit-like size that
-    are rimmed by non-white pixels (dark outline or red/orange badge) -> one horizontal run of similar-height glyphs -> padded union box.
+    Pure OpenCV: pill brightness is estimated from the low-saturation pixels (so dimmed screens work),
+    digits are the clearly darker brown glyph-sized components; the blue bolt (cool hue) and the orange
+    '+' button (saturated, bright) never qualify. One horizontal run of similar-height glyphs is kept.
     """
     h, w = bgr.shape[:2]
-    if h < 20 or w < 20:
+    if h < 14 or w < 24:
         return None
-    mn = bgr.min(axis=2)
-    mx = bgr.max(axis=2)
-    mask = ((mn >= 185) & ((mx - mn) <= 45)).astype(np.uint8)
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    b = bgr[..., 0].astype(np.int16)
+    g = bgr[..., 1].astype(np.int16)
+    r = bgr[..., 2].astype(np.int16)
+    mx = bgr.max(axis=2).astype(np.int16)
+    mn = bgr.min(axis=2).astype(np.int16)
+    cream = ((mx - mn) <= 50) & (mx >= 70)
+    if int(cream.sum()) < 40:
+        return None
+    pill_v = float(np.percentile(mx[cream], 70))
+    dark = (mx < 0.62 * pill_v) & (r >= b + 8)  # brown, not blue
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=8)
     if n <= 1:
         return None
-    # Ring = clearly not white (dark outline OR saturated badge colour); the glyph mask already needs mn>=185.
-    dark = mn < 150
-    kernel = np.ones((3, 3), np.uint8)
-    glyphs: list[tuple[int, int, int, int, int]] = []  # x, y, w, h, area
+    glyphs: list[tuple[int, int, int, int, int]] = []
     for i in range(1, n):
         x, y, cw, ch, area = (int(v) for v in stats[i])
-        if not (0.07 * h <= ch <= 0.6 * h and cw <= 0.5 * w and area >= 6 and cw >= 2):
+        if not (0.25 * h <= ch <= 0.8 * h and 2 <= cw <= 1.0 * ch + 2 and area >= 8):
             continue
-        x0, y0, x1, y1 = max(0, x - 3), max(0, y - 3), min(w, x + cw + 3), min(h, y + ch + 3)
-        comp = (labels[y0:y1, x0:x1] == i).astype(np.uint8)
-        ring = cv2.dilate(comp, kernel, iterations=2) & (1 - comp)
-        ring_n = int(ring.sum())
-        if ring_n == 0 or float((dark[y0:y1, x0:x1] & (ring > 0)).sum()) / ring_n < 0.35:
-            continue
+        if y <= 0 or y + ch >= h:
+            continue  # frame pieces touch the crop edge
         glyphs.append((x, y, cw, ch, area))
     if not glyphs:
         return None
-
-    seed = max(glyphs, key=lambda g: g[4])
+    seed = max(glyphs, key=lambda q: q[4])
     seed_cy = seed[1] + seed[3] / 2.0
-    run = [
-        g
-        for g in glyphs
-        if abs((g[1] + g[3] / 2.0) - seed_cy) <= 0.5 * seed[3] and g[3] >= 0.5 * seed[3]
-    ]
-    run.sort(key=lambda g: g[0])
+    run = [q for q in glyphs if abs((q[1] + q[3] / 2.0) - seed_cy) <= 0.3 * seed[3] and q[3] >= 0.7 * seed[3]]
+    run.sort(key=lambda q: q[0])
     si = run.index(seed)
-    gap = 0.9 * seed[3]
+    gap = 0.8 * seed[3]
     lo = hi = si
     while lo > 0 and run[lo][0] - (run[lo - 1][0] + run[lo - 1][2]) <= gap:
         lo -= 1
     while hi < len(run) - 1 and run[hi + 1][0] - (run[hi][0] + run[hi][2]) <= gap:
         hi += 1
     group = run[lo : hi + 1]
-
-    pad = 4
-    x0 = max(0, min(g[0] for g in group) - pad)
-    y0 = max(0, min(g[1] for g in group) - pad)
-    x1 = min(w, max(g[0] + g[2] for g in group) + pad)
-    y1 = min(h, max(g[1] + g[3] for g in group) + pad)
+    pad = max(3, int(0.25 * seed[3]))
+    x0 = max(0, min(q[0] for q in group) - pad)
+    y0 = max(0, min(q[1] for q in group) - pad)
+    x1 = min(w, max(q[0] + q[2] for q in group) + pad)
+    y1 = min(h, max(q[1] + q[3] for q in group) + pad)
     crop = bgr[y0:y1, x0:x1]
-    scale = 3.0 if (y1 - y0) < 28 else 2.0
+    scale = 40.0 / max(1, crop.shape[0])
     crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    return cv2.copyMakeBorder(crop, 6, 6, 8, 8, cv2.BORDER_REPLICATE)
+    return cv2.copyMakeBorder(crop, 6, 6, 12, 12, cv2.BORDER_REPLICATE)
 
 
 class FishOCRReader:
@@ -425,7 +417,7 @@ class FishOCRReader:
     def __init__(self) -> None:
         self._engine = None
 
-    def reset_bait_box_cache(self) -> None:
+    def reset_energy_cache(self) -> None:
         pass
 
     def warmup(self) -> None:
@@ -547,49 +539,41 @@ class FishOCRReader:
             op.limit_type, op.limit_side_len = saved
         return det_res or []
 
-    def read_bait_count(self, bait_bgr: Optional[np.ndarray]) -> Optional[int]:
-        """Read the current bait stack count from a tight number crop or a full bait icon.
+    def read_energy_count(self, energy_bgr: Optional[np.ndarray]) -> Optional[int]:
+        """Read the energy counter (cream pill, dark digits, bolt left, '+' right). None if unreadable.
 
-        1. Tight crops: recognition only.
-        2. Icons: locate the white/dark-outlined digits by color (no DBNet, no cached box, so
-           99 -> 100 / 10 -> 9 just work) and run recognition only on that crop (~6ms).
-        3. Fallback: DBNet with a small resize limit (never the default 736 upscale).
+        Fast path: locate the digits by colour and run recognition only (~5ms). Fallback: small-limit DBNet.
         """
-        if bait_bgr is None or bait_bgr.size == 0:
+        if energy_bgr is None or energy_bgr.size == 0:
             return None
-        h, w = bait_bgr.shape[:2]
-        is_full_icon = h >= 42 and (h / max(1, w)) > 0.60
         self._ensure_engine()
-
-        if not is_full_icon:
-            img = (
-                cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-                if (h < 48 or w < 64)
-                else bait_bgr
-            )
-            rec_res, _ = self._engine.text_recognizer([img])
+        crop = _locate_energy_digits(energy_bgr)
+        if crop is not None:
+            rec_res, _ = self._engine.text_recognizer([crop])
             if rec_res:
-                val = parse_bait_count([str(rec_res[0][0])])
+                val = parse_energy_count([str(rec_res[0][0])])
                 if val is not None:
                     return val
-        else:
-            crop = _locate_bait_digits(bait_bgr)
-            if crop is not None:
-                rec_res, _ = self._engine.text_recognizer([crop])
-                if rec_res:
-                    val = parse_bait_count([str(rec_res[0][0])])
-                    if val is not None:
-                        return val
-
-        # Fallback: small-limit DBNet. Tiny crops are upscaled 2x so single digits are still found.
+        h, w = energy_bgr.shape[:2]
+        if h < 8 or w < 12:
+            return None
+        if crop is None and w <= 2.6 * h:
+            # Tight digits-only selection (no pill/bolt around it): recognise the crop directly.
+            direct = cv2.resize(energy_bgr, None, fx=40.0 / h, fy=40.0 / h, interpolation=cv2.INTER_CUBIC)
+            direct = cv2.copyMakeBorder(direct, 6, 6, 12, 12, cv2.BORDER_REPLICATE)
+            rec_res, _ = self._engine.text_recognizer([direct])
+            if rec_res:
+                val = parse_energy_count([str(rec_res[0][0])])
+                if val is not None:
+                    return val
         det_img = (
-            cv2.resize(bait_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            cv2.resize(energy_bgr, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
             if (h < 130 or w < 130)
-            else bait_bgr
+            else energy_bgr
         )
-        for item in self._detect_small(det_img, *_BAIT_DET_LIMIT):
+        for item in self._detect_small(det_img, *_ENERGY_DET_LIMIT):
             if len(item) >= 2 and item[1]:
-                val = parse_bait_count([str(item[1])])
+                val = parse_energy_count([str(item[1])])
                 if val is not None:
                     return val
         return None

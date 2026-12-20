@@ -14,15 +14,14 @@ from src.gear import GearCatalog
 from src.ocr_reader import CatchOCRResult
 from src.ocr_reader import (
     FishOCRReader,
-    _locate_bait_digits,
     get_official_star_rating,
-    parse_bait_count,
+    parse_energy_count,
     parse_exp,
     parse_fish_name,
     parse_fish_name_and_shiny,
 )
 from src.prices import FishPriceService, current_market_cycle_key
-from src.session import BaitEnergyTracker, SessionTracker
+from src.session import EnergyTracker, SessionTracker
 
 
 def make_synthetic_stars(lit_count: int, width: int = 250, height: int = 50) -> np.ndarray:
@@ -294,7 +293,7 @@ class TestSessionTracker(unittest.TestCase):
             # Without bait/energy data, exp_per_cast falls back to total catches (70 / 3)
             self.assertAlmostEqual(tracker.exp_per_cast, 70 / 3)
             # With bait/energy spent (e.g. 5 casts), exp_per_cast = 70 / 5 = 14.0
-            tracker.bait_tracker.energy_used = 5
+            tracker.energy_tracker.energy_used = 5
             self.assertAlmostEqual(tracker.exp_per_cast, 14.0)
 
             summary = tracker.fish_summary()
@@ -309,177 +308,122 @@ class TestSessionTracker(unittest.TestCase):
             )
 
 
-class TestBaitEnergyTracker(unittest.TestCase):
-    def test_decrements_count_energy_and_increases_ignored(self) -> None:
-        bt = BaitEnergyTracker(confirm_reads=2, min_cast_interval_s=1.2)
-        # Initial baseline: 50 baits (requires 2 reads)
-        self.assertEqual(bt.update(50, now=1.0), 0)
-        self.assertEqual(bt.update(50, now=1.5), 0)
-        self.assertEqual(bt.current_bait, 50)
-        self.assertEqual(bt.energy_used, 0)
+class TestEnergyTracker(unittest.TestCase):
+    def _feed(self, et: EnergyTracker, val, t: float, n: int, dt: float = 0.3) -> int:
+        total = 0
+        for i in range(n):
+            total += et.update(val, now=t + i * dt)
+        return total
 
-        # Single-frame OCR glitch (48) followed by 50 -> ignored!
-        self.assertEqual(bt.update(48, now=2.0), 0)
-        self.assertEqual(bt.update(50, now=2.5), 0)
-        self.assertEqual(bt.energy_used, 0)
+    def test_decreases_count_with_confirmation(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 50, 1.0, 2)
+        self.assertEqual((et.current_energy, et.energy_used), (50, 0))
+        # one cast: 50 -> 49 needs two identical reads
+        self.assertEqual(et.update(49, now=3.0), 0)
+        self.assertEqual(et.update(49, now=3.3), 1)
+        self.assertEqual((et.current_energy, et.energy_used), (49, 1))
+        # next cast after the cooldown
+        self._feed(et, 48, 5.0, 2)
+        self.assertEqual((et.current_energy, et.energy_used), (48, 2))
 
-        # Anti-overcount: 2-frame upward OCR glitch (50 -> 51 -> 50) MUST NOT add fake +1 energy!
-        self.assertEqual(bt.update(51, now=3.0), 0)
-        self.assertEqual(bt.update(51, now=3.5), 0)
-        self.assertEqual(bt.current_bait, 50)
-        self.assertEqual(bt.update(50, now=4.0), 0)
-        self.assertEqual(bt.update(50, now=4.5), 0)
-        self.assertEqual(bt.energy_used, 0)
+    def test_stable_multi_drop_counts_all(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 50, 1.0, 2)
+        self.assertEqual(self._feed(et, 47, 3.0, 3), 0)  # not yet sustained
+        self.assertEqual(self._feed(et, 47, 4.0, 2), 3)
+        self.assertEqual((et.current_energy, et.energy_used), (47, 3))
 
-        # Anti-overcount: 2-frame mid-drop OCR glitch (50 -> 45, e.g. 8->3 misread) MUST NOT add +5!
-        self.assertEqual(bt.update(45, now=5.0), 0)
-        self.assertEqual(bt.update(45, now=5.5), 0)
-        self.assertEqual(bt.current_bait, 50)
-        self.assertEqual(bt.energy_used, 0)
+    def test_increase_rebaselines_without_counting(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 40, 1.0, 2)
+        self._feed(et, 41, 2.0, 3)  # regen
+        self.assertEqual((et.current_energy, et.energy_used), (41, 0))
+        self._feed(et, 500, 4.0, 3)  # drink / refill
+        self.assertEqual((et.current_energy, et.energy_used), (500, 0))
+        self._feed(et, 499, 6.0, 2)  # next cast counted from the new value
+        self.assertEqual((et.current_energy, et.energy_used), (499, 1))
 
-        # Cast 1: 50 -> 49 (confirmed on 2nd read) => +1 energy
-        self.assertEqual(bt.update(49, now=6.0), 0)
-        self.assertEqual(bt.update(49, now=6.5), 1)
-        self.assertEqual(bt.energy_used, 1)
+    def test_single_misread_is_ignored(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 88, 1.0, 2)
+        et.update(83, now=2.0)
+        et.update(88, now=2.3)
+        et.update(87, now=2.6)
+        et.update(88, now=2.9)
+        self.assertEqual((et.current_energy, et.energy_used), (88, 0))
+        # short-lived misread of a mid-size drop is ignored too
+        self._feed(et, 83, 4.0, 2)
+        self._feed(et, 88, 5.0, 2)
+        self.assertEqual((et.current_energy, et.energy_used), (88, 0))
 
-        # Bought 100 more bait: 49 -> 149 (3 stable reads) => IGNORED (energy stays 1, baseline becomes 149)
-        self.assertEqual(bt.update(149, now=7.0), 0)
-        self.assertEqual(bt.update(149, now=7.5), 0)
-        self.assertEqual(bt.update(149, now=8.0), 0)
-        self.assertEqual(bt.current_bait, 149)
-        self.assertEqual(bt.energy_used, 1)
+    def test_none_reads_ignored(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 30, 1.0, 2)
+        for i in range(5):
+            self.assertEqual(et.update(None, now=3.0 + i * 0.3), 0)
+        self.assertEqual((et.current_energy, et.energy_used), (30, 0))
+        # None breaks a confirmation streak
+        et.update(29, now=5.0)
+        et.update(None, now=5.3)
+        self.assertEqual(et.update(29, now=5.6), 0)
+        self.assertEqual(et.energy_used, 0)
 
-        # Cast 2 after buying bait: 149 -> 148 => +1 energy (total 2)
-        self.assertEqual(bt.update(148, now=9.0), 0)
-        self.assertEqual(bt.update(148, now=9.5), 1)
-        self.assertEqual(bt.energy_used, 2)
+    def test_big_jump_rebaselines(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 462, 1.0, 2)
+        self._feed(et, 45, 3.0, 3)
+        self.assertEqual((et.current_energy, et.energy_used), (45, 0))
 
-        # Switched to a smaller bait stack: 148 -> 20 (3 stable reads) => IGNORED!
-        self.assertEqual(bt.update(20, now=10.0), 0)
-        self.assertEqual(bt.update(20, now=10.5), 0)
-        self.assertEqual(bt.update(20, now=11.0), 0)
-        self.assertEqual(bt.current_bait, 20)
-        self.assertEqual(bt.energy_used, 2)
+    def test_reset_baseline_keeps_energy_used(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 10, 1.0, 2)
+        self._feed(et, 9, 3.0, 2)
+        et.reset_baseline()
+        self.assertEqual((et.current_energy, et.energy_used), (None, 1))
 
-    def _confirmed(self, bt: BaitEnergyTracker, val: int, t: float, n: int, dt: float = 0.3) -> int:
-        """Feed `n` identical reads spaced `dt` apart; return total energy added."""
-        return sum(bt.update(val, now=t + i * dt) for i in range(n))
-
-    def test_sustained_2_to_9_drop_resyncs_with_single_energy(self) -> None:
-        bt = BaitEnergyTracker()
-        self._confirmed(bt, 50, 1.0, 3)
-        # One cast was missed (icon covered): real count is 48 and stays 48
-        added = self._confirmed(bt, 48, 10.0, 12)
-        self.assertEqual(added, 1)  # strictly +1, never +2
-        self.assertEqual(bt.current_bait, 48)
-        self.assertEqual(bt.energy_used, 1)
-        # Deadlock fix: the next cast (47) now counts
-        self.assertEqual(self._confirmed(bt, 47, 20.0, 3), 1)
-        self.assertEqual(bt.energy_used, 2)
-
-    def test_short_glitches_and_flickers_still_ignored(self) -> None:
-        # 83 <-> 84 flicker (upward +1) never adds energy
-        bt = BaitEnergyTracker()
-        self._confirmed(bt, 83, 1.0, 3)
-        for i, v in enumerate([84, 84, 83, 83, 84, 84, 83, 83]):
-            self.assertEqual(bt.update(v, now=5.0 + i * 0.3), 0)
-        # Glitch 88 -> 83 for only 2..5 reads
-        bt = BaitEnergyTracker()
-        self._confirmed(bt, 88, 1.0, 3)
-        self.assertEqual(self._confirmed(bt, 83, 5.0, 5), 0)
-        self.assertEqual(self._confirmed(bt, 88, 7.0, 3), 0)
-        self.assertEqual((bt.current_bait, bt.energy_used), (88, 0))
-        # A None read breaks the sustained run
-        bt = BaitEnergyTracker()
-        self._confirmed(bt, 50, 1.0, 3)
-        self._confirmed(bt, 48, 5.0, 5)
-        bt.update(None, now=7.0)
-        self.assertEqual(self._confirmed(bt, 48, 8.0, 5), 0)
-
-    def test_purchase_and_switch_still_zero_energy(self) -> None:
-        bt = BaitEnergyTracker()
-        self._confirmed(bt, 50, 1.0, 3)
-        self.assertEqual(self._confirmed(bt, 150, 5.0, 10), 0)
-        self.assertEqual(bt.current_bait, 150)
-        self.assertEqual(self._confirmed(bt, 20, 20.0, 10), 0)
-        self.assertEqual((bt.current_bait, bt.energy_used), (20, 0))
-
-    def test_cooldown_rejected_drop_is_counted_after_cooldown(self) -> None:
-        bt = BaitEnergyTracker(min_cast_interval_s=1.2)
-        self._confirmed(bt, 50, 1.0, 3)
-        self.assertEqual(self._confirmed(bt, 49, 5.0, 2), 1)  # counted at t=5.3
-        # Next cast 0.6s later: rejected by cooldown, baseline kept
-        self.assertEqual(bt.update(48, now=5.6), 0)
-        self.assertEqual(bt.update(48, now=5.9), 0)
-        self.assertEqual(bt.current_bait, 49)
-        # Cached/confirm reads keep coming; counted once the cooldown is over
-        self.assertEqual(bt.update(48, now=6.2), 0)
-        self.assertEqual(bt.update(48, now=6.6), 1)
-        self.assertEqual((bt.current_bait, bt.energy_used), (48, 2))
-
-    def test_parse_bait_count(self) -> None:
-        self.assertEqual(parse_bait_count(["86"]), 86)
-        self.assertEqual(parse_bait_count(["x42"]), 42)
-        self.assertEqual(parse_bait_count(["1,250"]), 1250)
-        self.assertEqual(parse_bait_count(["1O"]), 10)
-        self.assertIsNone(parse_bait_count(["O"]))
-        self.assertIsNone(parse_bait_count(["no digits"]))
+    def test_parse_energy_count(self) -> None:
+        self.assertEqual(parse_energy_count(["45"]), 45)
+        self.assertEqual(parse_energy_count(["462"]), 462)
+        self.assertEqual(parse_energy_count(["1O"]), 10)
+        self.assertIsNone(parse_energy_count(["O"]))
+        self.assertIsNone(parse_energy_count(["no digits"]))
+        self.assertIsNone(parse_energy_count(["123456"]))
 
 
-def make_bait_icon(text: str, scale: float = 0.8) -> np.ndarray:
-    """91x102 mid-gray bait icon with white digits and a black outline (FISHAO counter style)."""
-    img = np.full((102, 91, 3), 60, np.uint8)
-    cv2.putText(img, text, (30, 95), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), 5)
-    cv2.putText(img, text, (30, 95), cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2)
-    return img
-
-
-def make_badge_icon(text: str, scale: float = 0.8) -> np.ndarray:
-    """91x102 icon with white digits (no outline) on an orange-red rounded badge."""
-    img = np.full((102, 91, 3), 60, np.uint8)
-    cv2.rectangle(img, (20, 62), (84, 100), (40, 70, 225), -1)
-    cv2.rectangle(img, (20, 62), (84, 100), (30, 50, 170), 1)
-    cv2.putText(img, text, (28, 91), cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2)
-    return img
-
-
-class TestBaitCountReader(unittest.TestCase):
+class TestEnergyCountReader(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.reader = FishOCRReader()
         cls.reader.warmup()
 
-    def test_reads_1_2_3_digit_counts_from_icon(self) -> None:
-        for text in ["8", "47", "100", "10", "99", "999"]:
-            with self.subTest(text=text):
-                self.assertEqual(self.reader.read_bait_count(make_bait_icon(text)), int(text))
-
-    def test_reads_white_digits_on_red_badge(self) -> None:
-        for text in ["8", "77", "477", "100"]:
-            with self.subTest(text=text):
-                img = make_badge_icon(text)
-                self.assertIsNotNone(_locate_bait_digits(img))
-                self.assertEqual(self.reader.read_bait_count(img), int(text))
-
-    def test_real_fixture_477(self) -> None:
-        path = Path(__file__).parent / "fixtures" / "bait_477_real.png"
-        img = cv2.imread(str(path))
+    def _fixture(self, name: str) -> np.ndarray:
+        img = cv2.imread(str(Path(__file__).parent / "fixtures" / name))
         self.assertIsNotNone(img)
-        self.assertIsNotNone(_locate_bait_digits(img))
-        self.assertEqual(self.reader.read_bait_count(img), 477)
+        return img
+
+    def test_real_fixtures(self) -> None:
+        for name, val in (("energy_45_real.png", 45), ("energy_462_real.png", 462)):
+            with self.subTest(name=name):
+                self.assertEqual(self.reader.read_energy_count(self._fixture(name)), val)
+
+    def test_scaled_and_dimmed_variants(self) -> None:
+        img = self._fixture("energy_45_real.png")
+        for scale in (0.8, 1.5, 2.0):
+            with self.subTest(scale=scale):
+                big = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+                self.assertEqual(self.reader.read_energy_count(big), 45)
+        self.assertEqual(self.reader.read_energy_count(cv2.convertScaleAbs(img, alpha=0.7)), 45)
+
+    def test_blank_returns_none(self) -> None:
+        self.assertIsNone(self.reader.read_energy_count(np.full((40, 110, 3), 150, np.uint8)))
+        self.assertIsNone(self.reader.read_energy_count(None))
 
     def test_det_limits_restored_after_read(self) -> None:
         op = self.reader._engine.text_detector.preprocess_op[0]
         before = (op.limit_type, op.limit_side_len)
-        # Non-white digits skip the locator and force the small-limit DBNet fallback
-        img = np.full((102, 91, 3), 60, np.uint8)
-        cv2.putText(img, "47", (30, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 5)
-        cv2.putText(img, "47", (30, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (150, 150, 150), 2)
-        self.assertEqual(self.reader.read_bait_count(img), 47)
+        self.reader.read_energy_count(np.full((40, 110, 3), 150, np.uint8))
         self.assertEqual((op.limit_type, op.limit_side_len), before)
-
-    def test_empty_icon_returns_none(self) -> None:
-        self.assertIsNone(self.reader.read_bait_count(np.full((102, 91, 3), 60, np.uint8)))
 
 
 class TestOCRParsers(unittest.TestCase):

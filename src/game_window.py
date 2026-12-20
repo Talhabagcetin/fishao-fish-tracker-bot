@@ -94,8 +94,8 @@ def migrate_anchors(config, rect: Optional[Rect]) -> bool:
     if (config.roi is not None or config.popup_roi is not None) and config.popup_anchor is None:
         config.popup_anchor = ROI(*rect)
         changed = True
-    if config.bait_roi is not None and config.bait_anchor is None:
-        config.bait_anchor = ROI(*rect)
+    if config.energy_roi is not None and config.energy_anchor is None:
+        config.energy_anchor = ROI(*rect)
         changed = True
     return changed
 
@@ -107,8 +107,8 @@ def set_group_anchor(config, group: str, rect: Optional[Rect]) -> None:
     """
     if group == "popup":
         config.popup_anchor = rect_to_roi(rect)
-    elif group == "bait":
-        config.bait_anchor = rect_to_roi(rect)
+    elif group == "energy":
+        config.energy_anchor = rect_to_roi(rect)
     else:
         raise ValueError(group)
 

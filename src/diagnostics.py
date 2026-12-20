@@ -8,27 +8,27 @@ from typing import Optional
 
 from .catch_logic import _kind_files
 
-_BAIT_MIN_INTERVAL_S = 10.0
-_last_bait_save = 0.0
+_ENERGY_MIN_INTERVAL_S = 10.0
+_last_energy_save = 0.0
 _info_written = False
 
 
-def save_bait_frame(out_dir: Path, frame, keep: int = 20, now: Optional[float] = None) -> bool:
-    """Save a bait frame the reader failed on; at most one file per 10 s. Never raises."""
-    global _last_bait_save
+def save_energy_frame(out_dir: Path, frame, keep: int = 20, now: Optional[float] = None) -> bool:
+    """Save an energy frame the reader failed on; at most one file per 10 s. Never raises."""
+    global _last_energy_save
     try:
         mono = time.monotonic()
-        if _last_bait_save and mono - _last_bait_save < _BAIT_MIN_INTERVAL_S:
+        if _last_energy_save and mono - _last_energy_save < _ENERGY_MIN_INTERVAL_S:
             return False
         if frame is None or getattr(frame, "size", 0) == 0:
             return False
         import cv2
 
-        _last_bait_save = mono
+        _last_energy_save = mono
         out_dir.mkdir(parents=True, exist_ok=True)
         ts = time.strftime("%Y%m%d_%H%M%S", time.localtime(now)) + f"_{int((time.time() % 1) * 1000):03d}"
-        cv2.imwrite(str(out_dir / f"bait_{ts}.png"), frame)
-        files = sorted(_kind_files(out_dir, "bait_"), key=lambda p: (p.stat().st_mtime, p.name))
+        cv2.imwrite(str(out_dir / f"energy_{ts}.png"), frame)
+        files = sorted(_kind_files(out_dir, "energy_"), key=lambda p: (p.stat().st_mtime, p.name))
         for old in files[: max(0, len(files) - keep)]:
             try:
                 old.unlink()
@@ -63,7 +63,7 @@ def _roi_size(roi) -> str:
         return "unknown"
 
 
-def write_info_once(out_dir: Path, popup_roi=None, bait_roi=None, version: str = "") -> bool:
+def write_info_once(out_dir: Path, popup_roi=None, energy_roi=None, version: str = "") -> bool:
     """Append one system-info block to info.txt, once per app start. Never raises."""
     global _info_written
     if _info_written:
@@ -95,7 +95,7 @@ def write_info_once(out_dir: Path, popup_roi=None, bait_roi=None, version: str =
             f"dpi_scale: {_dpi_scale()}",
             f"game_client: {game}",
             f"popup_roi: {_roi_size(popup_roi)}",
-            f"bait_roi: {_roi_size(bait_roi)}",
+            f"energy_roi: {_roi_size(energy_roi)}",
             "",
         ]
         out_dir.mkdir(parents=True, exist_ok=True)
