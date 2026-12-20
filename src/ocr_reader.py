@@ -353,20 +353,29 @@ def _enforce_single_thread_onnx() -> None:
 # Small DBNet resize limits (limit_type, limit_side_len); the engine default 'min/736' costs 150-500ms
 _ENERGY_DET_LIMIT = ("max", 256)
 _EXP_DET_LIMIT = ("min", 200)
+# Below this digit height (original pixels) similar digits blur together; refuse to read
+_ENERGY_MIN_DIGIT_PX = 5.3
 
 
-def _locate_energy_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
-    """Find the dark-brown energy number on the cream pill and return a tight crop upscaled to ~40px height.
+def _locate_energy_digits(bgr: np.ndarray) -> Optional[tuple[np.ndarray, int, float]]:
+    """Find the dark-brown energy number on the cream pill.
 
+    Returns (tight crop upscaled to ~40px height, upper bound of the digit count from the blobs found,
+    digit height in the ORIGINAL pixels).
     Pure OpenCV: pill brightness is estimated from the low-saturation pixels (so dimmed screens work),
     digits are the clearly darker brown glyph-sized components; the blue bolt (cool hue) and the orange
-    '+' button (saturated, bright) never qualify. One horizontal run of similar-height glyphs is kept.
+    '+' button (saturated, bright) never qualify. Small pills (small game windows) are upscaled first and
+    use a looser, pill-relative darkness threshold because anti-aliasing lightens thin glyphs.
     """
-    h, w = bgr.shape[:2]
-    if h < 14 or w < 24:
+    h0, w0 = bgr.shape[:2]
+    if h0 < 10 or w0 < 20:
         return None
+    if h0 < 64:
+        k = 64.0 / h0
+        bgr = cv2.resize(bgr, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)
+    k_up = bgr.shape[0] / float(h0)
+    h, w = bgr.shape[:2]
     b = bgr[..., 0].astype(np.int16)
-    g = bgr[..., 1].astype(np.int16)
     r = bgr[..., 2].astype(np.int16)
     mx = bgr.max(axis=2).astype(np.int16)
     mn = bgr.min(axis=2).astype(np.int16)
@@ -374,41 +383,62 @@ def _locate_energy_digits(bgr: np.ndarray) -> Optional[np.ndarray]:
     if int(cream.sum()) < 40:
         return None
     pill_v = float(np.percentile(mx[cream], 70))
-    dark = (mx < 0.62 * pill_v) & (r >= b + 8)  # brown, not blue
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=8)
-    if n <= 1:
-        return None
-    glyphs: list[tuple[int, int, int, int, int]] = []
-    for i in range(1, n):
-        x, y, cw, ch, area = (int(v) for v in stats[i])
-        if not (0.25 * h <= ch <= 0.8 * h and 2 <= cw <= 1.0 * ch + 2 and area >= 8):
+    # (darkness factor, max glyph width / height): strict first, looser for blurred small pills
+    small = h0 < 64
+    best: Optional[tuple[int, np.ndarray, int, float]] = None  # (horizontal extent, crop, max digits)
+    for factor, max_aspect in ((0.62, 1.0), (0.72, 2.4)):
+        dark = (mx < factor * pill_v) & (r >= b + 8)  # brown, not blue
+        n, _, stats, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8), connectivity=8)
+        if n <= 1:
             continue
-        if y <= 0 or y + ch >= h:
-            continue  # frame pieces touch the crop edge
-        glyphs.append((x, y, cw, ch, area))
-    if not glyphs:
-        return None
-    seed = max(glyphs, key=lambda q: q[4])
-    seed_cy = seed[1] + seed[3] / 2.0
-    run = [q for q in glyphs if abs((q[1] + q[3] / 2.0) - seed_cy) <= 0.3 * seed[3] and q[3] >= 0.7 * seed[3]]
-    run.sort(key=lambda q: q[0])
-    si = run.index(seed)
-    gap = 0.8 * seed[3]
-    lo = hi = si
-    while lo > 0 and run[lo][0] - (run[lo - 1][0] + run[lo - 1][2]) <= gap:
-        lo -= 1
-    while hi < len(run) - 1 and run[hi + 1][0] - (run[hi][0] + run[hi][2]) <= gap:
-        hi += 1
-    group = run[lo : hi + 1]
-    pad = max(3, int(0.25 * seed[3]))
-    x0 = max(0, min(q[0] for q in group) - pad)
-    y0 = max(0, min(q[1] for q in group) - pad)
-    x1 = min(w, max(q[0] + q[2] for q in group) + pad)
-    y1 = min(h, max(q[1] + q[3] for q in group) + pad)
-    crop = bgr[y0:y1, x0:x1]
-    scale = 40.0 / max(1, crop.shape[0])
-    crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    return cv2.copyMakeBorder(crop, 6, 6, 12, 12, cv2.BORDER_REPLICATE)
+        min_area = max(8, int(0.0025 * h * h))
+        glyphs: list[tuple[int, int, int, int, int]] = []
+        for i in range(1, n):
+            x, y, cw, ch, area = (int(v) for v in stats[i])
+            if not (0.25 * h <= ch <= 0.8 * h and 2 <= cw <= max_aspect * ch + 2 and area >= min_area):
+                continue
+            if y <= 0 or y + ch >= h:
+                continue  # frame pieces touch the crop edge
+            glyphs.append((x, y, cw, ch, area))
+        if not glyphs:
+            continue
+        seed = max(glyphs, key=lambda q: q[4])
+        seed_cy = seed[1] + seed[3] / 2.0
+        run = [q for q in glyphs if abs((q[1] + q[3] / 2.0) - seed_cy) <= 0.3 * seed[3] and q[3] >= 0.7 * seed[3]]
+        run.sort(key=lambda q: q[0])
+        si = run.index(seed)
+        gap = 0.8 * seed[3]
+        lo = hi = si
+        while lo > 0 and run[lo][0] - (run[lo - 1][0] + run[lo - 1][2]) <= gap:
+            lo -= 1
+        while hi < len(run) - 1 and run[hi + 1][0] - (run[hi][0] + run[hi][2]) <= gap:
+            hi += 1
+        group = run[lo : hi + 1]
+        # a digit is at least ~0.35 of the glyph height wide; merged blobs may hold several digits
+        max_digits = sum(max(1, int(round(q[2] / (0.4 * q[3])))) for q in group)
+        padx = max(3, int(0.25 * seed[3]))
+        pady = max(2, int(0.12 * seed[3]))  # tight: do not pull in the pill's brown frame
+        x0 = max(0, min(q[0] for q in group) - padx)
+        y0 = max(0, min(q[1] for q in group) - pady)
+        x1 = min(w, max(q[0] + q[2] for q in group) + padx)
+        y1 = min(h, max(q[1] + q[3] for q in group) + pady)
+        extent = max(q[0] + q[2] for q in group) - min(q[0] for q in group)
+        crop = bgr[y0:y1, x0:x1]
+        if small:
+            # contrast-stretch: pill -> white, darkest glyph pixels -> dark, so blurred strokes read cleanly
+            gray = crop.max(axis=2).astype(np.float32)
+            lo_v = float(np.percentile(gray, 3))
+            span = max(25.0, pill_v - lo_v)
+            gray = np.clip((gray - lo_v) / span, 0.0, 1.0) * 215.0 + 20.0
+            crop = cv2.cvtColor(gray.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+        scale = 40.0 / max(1, crop.shape[0])
+        crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        crop = cv2.copyMakeBorder(crop, 6, 6, 12, 12, cv2.BORDER_REPLICATE)
+        if not small:
+            return crop, max_digits, seed[3] / k_up
+        if best is None or extent > best[0]:
+            best = (extent, crop, max_digits, seed[3] / k_up)
+    return None if best is None else (best[1], best[2], best[3])
 
 
 class FishOCRReader:
@@ -547,13 +577,27 @@ class FishOCRReader:
         if energy_bgr is None or energy_bgr.size == 0:
             return None
         self._ensure_engine()
-        crop = _locate_energy_digits(energy_bgr)
-        if crop is not None:
+        located = _locate_energy_digits(energy_bgr)
+        crop = located[0] if located is not None else None
+        if located is not None:
+            if located[2] < _ENERGY_MIN_DIGIT_PX:
+                return None  # glyphs too small to tell 6/5/0/8 apart: rather unread than wrong
             rec_res, _ = self._engine.text_recognizer([crop])
             if rec_res:
-                val = parse_energy_count([str(rec_res[0][0])])
+                txt = str(rec_res[0][0])
+                val = parse_energy_count([txt])
                 if val is not None:
+                    if len(str(val)) > located[1]:
+                        return None  # more digits than glyph blobs can hold: never report a fake digit
+                    if energy_bgr.shape[0] < 30:
+                        # small pill: demand a second, differently scaled crop to agree
+                        cv_ = cv2.resize(crop, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC)
+                        rec2, _ = self._engine.text_recognizer([cv_])
+                        if not rec2 or parse_energy_count([str(rec2[0][0])]) != val:
+                            return None
                     return val
+            if energy_bgr.shape[0] < 30:
+                return None  # small pill: no guessing via the slow fallback
         h, w = energy_bgr.shape[:2]
         if h < 8 or w < 12:
             return None

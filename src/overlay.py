@@ -1790,7 +1790,7 @@ class StarTrackerOverlay:
             with self._session_lock:
                 self.session.energy_tracker.reset_baseline()
             self._ocr_queue.put(("reset_energy_cache",))
-            self.running = was_running or (self.config.roi is not None)
+            self.running = was_running or (self.config.roi is not None or self.config.popup_roi is not None)
             self.root.deiconify()
             self._refresh_stats()
 
@@ -2149,7 +2149,8 @@ class StarTrackerOverlay:
                 # Change-gated energy polling: grab the tiny ROI every 0.30s (~0.2ms), but only run OCR when
                 # the pixels differ from the last OCR'd frame. An identical frame yields an identical
                 # reading, so the cached value is re-fed to the tracker (no OCR, ~0% CPU while static).
-                if is_running and energy_roi is not None and (t0 - last_energy_poll) >= 0.30:
+                # (also while paused / before the catch box exists, so the current value shows right after selecting)
+                if energy_roi is not None and (t0 - last_energy_poll) >= 0.30:
                     last_energy_poll = t0
                     try:
                         if energy_roi != last_energy_roi:
@@ -2275,7 +2276,8 @@ class StarTrackerOverlay:
                     with self._session_lock:
                         prev_cur_energy = self.session.current_energy
                         prev_energy = self.session.energy_used
-                        self.session.energy_tracker.update(energy_val)
+                        # while paused / not started the tracker only follows the value (no counting)
+                        self.session.energy_tracker.update(energy_val, counting=bool(self.running))
                         changed = (
                             self.session.current_energy != prev_cur_energy
                             or self.session.energy_used != prev_energy

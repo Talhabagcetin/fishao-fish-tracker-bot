@@ -63,8 +63,12 @@ class EnergyTracker:
         self._pending_val = None
         self._pending_count = 0
 
-    def update(self, reading: Optional[int], now: Optional[float] = None) -> int:
-        """Feed the latest OCR energy value. Returns the newly counted energy spent (0 if none)."""
+    def update(self, reading: Optional[int], now: Optional[float] = None, counting: bool = True) -> int:
+        """Feed the latest OCR energy value. Returns the newly counted energy spent (0 if none).
+
+        `counting=False` (paused / not started) only follows the value: any confirmed change just moves
+        the baseline, so energy spent while paused is never added to `energy_used`.
+        """
         if reading is None or reading < 0:
             self._pending_val = None
             self._pending_count = 0
@@ -76,13 +80,17 @@ class EnergyTracker:
             self._pending_val = reading
             self._pending_count = 1
 
-        if self._pending_count < self.confirm_reads:
-            return 0
-
         if self.current_energy is None:
+            # first value after (re)selecting the area: show it right away (1 read); it is only a baseline,
+            # later changes still need the normal confirmation before they are counted
             self.current_energy = reading
             return 0
+        if self._pending_count < self.confirm_reads:
+            return 0
         if reading == self.current_energy:
+            return 0
+        if not counting:
+            self.current_energy = reading
             return 0
 
         ts = time.monotonic() if now is None else now

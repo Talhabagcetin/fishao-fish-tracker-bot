@@ -309,10 +309,10 @@ class TestSessionTracker(unittest.TestCase):
 
 
 class TestEnergyTracker(unittest.TestCase):
-    def _feed(self, et: EnergyTracker, val, t: float, n: int, dt: float = 0.3) -> int:
+    def _feed(self, et: EnergyTracker, val, t: float, n: int, dt: float = 0.3, counting: bool = True) -> int:
         total = 0
         for i in range(n):
-            total += et.update(val, now=t + i * dt)
+            total += et.update(val, now=t + i * dt, counting=counting)
         return total
 
     def test_decreases_count_with_confirmation(self) -> None:
@@ -382,6 +382,29 @@ class TestEnergyTracker(unittest.TestCase):
         et.reset_baseline()
         self.assertEqual((et.current_energy, et.energy_used), (None, 1))
 
+    def test_first_reading_shows_after_one_read(self) -> None:
+        et = EnergyTracker()
+        et.update(77, now=10.0, counting=False)
+        self.assertEqual((et.current_energy, et.energy_used), (77, 0))
+
+    def test_drops_while_not_counting_are_never_counted(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 50, 0.0, 3)
+        n = self._feed(et, 45, 10.0, 8, counting=False)  # paused, user casts manually
+        self.assertEqual((n, et.current_energy, et.energy_used), (0, 45, 0))
+        self._feed(et, 44, 20.0, 8, counting=False)
+        self.assertEqual((et.current_energy, et.energy_used), (44, 0))
+
+    def test_resume_counts_from_value_observed_while_paused(self) -> None:
+        et = EnergyTracker()
+        self._feed(et, 50, 0.0, 3)
+        for i in range(4):
+            et.update(40, now=10.0 + i * 0.3, counting=False)
+        self.assertEqual((et.current_energy, et.energy_used), (40, 0))
+        self._feed(et, 40, 20.0, 3)
+        self._feed(et, 39, 30.0, 3)
+        self.assertEqual((et.current_energy, et.energy_used), (39, 1))
+
     def test_parse_energy_count(self) -> None:
         self.assertEqual(parse_energy_count(["45"]), 45)
         self.assertEqual(parse_energy_count(["462"]), 462)
@@ -414,6 +437,17 @@ class TestEnergyCountReader(unittest.TestCase):
                 big = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
                 self.assertEqual(self.reader.read_energy_count(big), 45)
         self.assertEqual(self.reader.read_energy_count(cv2.convertScaleAbs(img, alpha=0.7)), 45)
+
+    def test_small_window_scale_sweep_never_wrong(self) -> None:
+        for name, val in (("energy_462_real.png", 462), ("energy_45_real.png", 45)):
+            img = self._fixture(name)
+            for scale in (1.0, 0.8, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3):
+                with self.subTest(name=name, scale=scale):
+                    im = img if scale == 1.0 else cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+                    got = self.reader.read_energy_count(im)
+                    self.assertIn(got, (val, None), "a wrong number is never acceptable")
+                    if scale >= 0.45:  # digits >= ~5.3 px tall in the original pixels
+                        self.assertEqual(got, val)
 
     def test_blank_returns_none(self) -> None:
         self.assertIsNone(self.reader.read_energy_count(np.full((40, 110, 3), 150, np.uint8)))
