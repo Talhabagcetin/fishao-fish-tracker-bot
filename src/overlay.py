@@ -371,6 +371,7 @@ class PricesWindow:
         gear_catalog: GearCatalog,
         on_refresh,
         on_gear_change,
+        on_refresh_bounds=None,
     ) -> None:
         self.config = config
         self.gear = gear_catalog
@@ -384,6 +385,9 @@ class PricesWindow:
         self._energy_label_to_id: dict[str, str] = {}
         self._refresh_state = "idle"  # idle / busy / ok / fail
         self._refresh_msg_time = ""
+        self.on_refresh_bounds = on_refresh_bounds
+        self._bounds_state = "idle"  # idle / busy / ok / fail
+        self._bounds_changed = 0
 
         self.win = tk.Toplevel(parent)
         self.win.configure(bg=BG_APP)
@@ -476,6 +480,23 @@ class PricesWindow:
         )
         self.btn_refresh.pack(side=tk.RIGHT, padx=(0, 6))
         _bind_hover(self.btn_refresh, BG_BTN, BG_BTN_HOVER)
+
+        # Min/max update from the wiki (left of the refresh button, full mode only)
+        self.btn_bounds = tk.Button(
+            top_bar,
+            text="",
+            bg=BG_BTN,
+            fg=TEXT_MAIN,
+            activebackground=BG_BTN_HOVER,
+            activeforeground=TEXT_MAIN,
+            relief=tk.FLAT,
+            padx=8,
+            font=("Segoe UI", 8, "bold"),
+            cursor="hand2",
+            command=self._on_bounds_clicked,
+        )
+        self.btn_bounds.pack(side=tk.RIGHT, padx=(0, 6))
+        _bind_hover(self.btn_bounds, BG_BTN, BG_BTN_HOVER)
 
         # Mini-mode compact profit bar (hidden unless Mini Mode is active)
         self.mini_bar = tk.Frame(self.win, bg=BG_APP, padx=10, pady=6)
@@ -723,6 +744,7 @@ class PricesWindow:
             h = max(470, self.win.winfo_height())
             self._full_geometry = f"{w}x{h}"
             self.body.pack_forget()
+            self.btn_bounds.pack_forget()  # no room for it at 340 px
             self.win.minsize(340, 62)
             self.mini_bar.pack(fill=tk.X)
             self.btn_mini.configure(text="▸")
@@ -730,9 +752,19 @@ class PricesWindow:
         else:
             self.mini_bar.pack_forget()
             self.body.pack(fill=tk.BOTH, expand=True)
+            # Packed last again, so it returns to the left of the refresh button
+            self.btn_bounds.pack(side=tk.RIGHT, padx=(0, 6))
             self.win.minsize(520, 470)
             self.win.geometry(self._full_geometry)
             self.btn_mini.configure(text="▾")
+            self._fit_header()
+
+    def _fit_header(self) -> None:
+        """Keep the full window wide enough for the header buttons (they grow with DPI scaling)."""
+        if self._mini_mode:
+            return
+        self.win.update_idletasks()
+        self.win.minsize(max(520, self.btn_mini.master.winfo_reqwidth()), 470)
 
     def is_open(self) -> bool:
         return bool(self.win.winfo_exists())
@@ -757,6 +789,7 @@ class PricesWindow:
             self.btn_refresh.configure(text=tr(lang, "price_refresh_fail"), state=tk.DISABLED)
         else:
             self.btn_refresh.configure(text=tr(lang, "price_refresh"), state=tk.NORMAL)
+        self._fit_header()
 
     def show_refresh_result(self, ok: bool, fetched_at: Optional[datetime]) -> None:
         """Tk-thread only: show success/failure feedback, then restore the button after ~2 s."""
@@ -776,6 +809,47 @@ class PricesWindow:
             return
         self._refresh_state = "idle"
         self._apply_refresh_button()
+
+    def _on_bounds_clicked(self) -> None:
+        if self._bounds_state == "busy" or self.on_refresh_bounds is None:
+            return
+        self._bounds_state = "busy"
+        self._apply_bounds_button()
+        self.on_refresh_bounds()
+
+    def _apply_bounds_button(self) -> None:
+        lang = self.config.language
+        st = self._bounds_state
+        state = tk.DISABLED
+        if st == "busy":
+            text = tr(lang, "bounds_refreshing")
+        elif st == "ok" and self._bounds_changed:
+            text = tr(lang, "bounds_refresh_ok", count=self._bounds_changed)
+        elif st == "ok":
+            text = tr(lang, "bounds_refresh_same")
+        elif st == "fail":
+            text = tr(lang, "bounds_refresh_fail")
+        else:
+            text = tr(lang, "bounds_refresh")
+            state = tk.NORMAL
+        self.btn_bounds.configure(text=text, state=state)
+        self._fit_header()
+
+    def show_bounds_result(self, ok: bool, changed: int) -> None:
+        """Tk-thread only: show the min/max update result, then restore the button after ~2.5 s."""
+        if not self.is_open():
+            return
+        self._bounds_changed = changed
+        self._bounds_state = "ok" if ok else "fail"
+        self._apply_bounds_button()
+        # Scheduled on the parent so that closing this window leaves no dangling Tcl callback
+        self.win.master.after(2500, self._reset_bounds_button)
+
+    def _reset_bounds_button(self) -> None:
+        if not self.is_open():
+            return
+        self._bounds_state = "idle"
+        self._apply_bounds_button()
 
     def update_view(
         self,
@@ -802,6 +876,7 @@ class PricesWindow:
         self.lbl_bait_t.configure(text=tr(lang, "cost_bait"))
         self.lbl_energy_t.configure(text=tr(lang, "cost_energy"))
         self._apply_refresh_button()
+        self._apply_bounds_button()
 
         profit_cur = self.gear.session_profit(
             total_value_fb=val_cur,
@@ -937,6 +1012,7 @@ class PricesWindow:
             if self.win.winfo_width() < desired_w:
                 h = max(470, self.win.winfo_height())
                 self.win.geometry(f"{desired_w}x{h}")
+        self._fit_header()  # the header total may have grown
 
 
 def _set_current_thread_lowest_priority() -> None:
@@ -1525,6 +1601,7 @@ class StarTrackerOverlay:
             self.gear_catalog,
             on_refresh=self._manual_refresh_prices,
             on_gear_change=self._refresh_stats,
+            on_refresh_bounds=self._manual_refresh_bounds,
         )
         self._refresh_stats()
 
@@ -1543,6 +1620,22 @@ class StarTrackerOverlay:
         self._ui_dirty.set()
         if self._prices_win is not None and self._prices_win.is_open():
             self._prices_win.show_refresh_result(ok, self.price_service.fetched_at)
+
+    def _manual_refresh_bounds(self) -> None:
+        def _done(ok: bool) -> None:
+            # Worker thread: never touch Tk here; hand over to the Tk thread.
+            self._ui_dirty.set()
+            try:
+                self.root.after(0, lambda: self._on_manual_bounds_done(ok))
+            except Exception:
+                pass
+
+        self.price_service.refresh_bounds_async(on_done=_done)
+
+    def _on_manual_bounds_done(self, ok: bool) -> None:
+        self._ui_dirty.set()
+        if self._prices_win is not None and self._prices_win.is_open():
+            self._prices_win.show_bounds_result(ok, self.price_service.bounds_changed_count)
 
     def _auto_check_prices(self) -> None:
         """Every ~10 min: if the daily market cycle rolled over, fetch fresh prices."""

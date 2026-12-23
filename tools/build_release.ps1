@@ -14,7 +14,7 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
 $name = "FISHAO-Star-Tracker-v$ver-$chan"
 $out = Join-Path $root "dist\$name"
-foreach ($n in @('config.json', 'prices_cache.json', 'sessions', 'debug_failed')) {
+foreach ($n in @('config.json', 'prices_cache.json', 'bounds_cache.json', 'sessions', 'debug_failed')) {
     Remove-Item -Recurse -Force (Join-Path $out $n) -ErrorAction SilentlyContinue
 }
 

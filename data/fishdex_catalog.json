@@ -166,8 +166,8 @@
     "name": "Freshwater Goby",
     "name_tr": "Tatlısu Kaya Balıığı (kilitli gölet)",
     "stars": 1,
-    "price_min": 12,
-    "price_max": 19,
+    "price_min": 11,
+    "price_max": 17,
     "fallback_price": 10
   },
   {
@@ -391,8 +391,8 @@
     "name": "Electric Eel",
     "name_tr": "Elektrikli Yılan Balığı",
     "stars": 5,
-    "price_min": 1152,
-    "price_max": 1872,
+    "price_min": 1066,
+    "price_max": 1732,
     "fallback_price": 1293
   },
   {
@@ -715,8 +715,8 @@
     "name": "Largemouth Yellowfish",
     "name_tr": "Geniş Ağızlı Sarıbalık (kilitli gölet)",
     "stars": 3,
-    "price_min": 86,
-    "price_max": 140,
+    "price_min": 78,
+    "price_max": 126,
     "fallback_price": 125
   },
   {
@@ -778,8 +778,8 @@
     "name": "Elephantfish",
     "name_tr": "Filbalığı",
     "stars": 4,
-    "price_min": 346,
-    "price_max": 562,
+    "price_min": 320,
+    "price_max": 520,
     "fallback_price": 303
   },
   {
@@ -859,8 +859,8 @@
     "name": "Goldsilk Bream",
     "name_tr": "Çipura Balığı",
     "stars": 2,
-    "price_min": 32,
-    "price_max": 52,
+    "price_min": 29,
+    "price_max": 47,
     "fallback_price": 56
   },
   {
@@ -868,8 +868,8 @@
     "name": "Electric Catfish",
     "name_tr": "Elektrikli Yayın Balığı",
     "stars": 4,
-    "price_min": 259,
-    "price_max": 421,
+    "price_min": 233,
+    "price_max": 379,
     "fallback_price": 373
   },
   {
@@ -886,8 +886,8 @@
     "name": "Alligator Gar",
     "name_tr": "Timsah Balığı",
     "stars": 5,
-    "price_min": 1152,
-    "price_max": 1872,
+    "price_min": 1066,
+    "price_max": 1732,
     "fallback_price": 1333
   },
   {
@@ -931,8 +931,8 @@
     "name": "Golden Perch",
     "name_tr": "Altın Levrek",
     "stars": 3,
-    "price_min": 115,
-    "price_max": 187,
+    "price_min": 106,
+    "price_max": 173,
     "fallback_price": 209
   },
   {
@@ -976,8 +976,8 @@
     "name": "Murray Cod",
     "name_tr": "Murray Morina Balığı",
     "stars": 3,
-    "price_min": 115,
-    "price_max": 187,
+    "price_min": 106,
+    "price_max": 173,
     "fallback_price": 190
   },
   {
@@ -1030,8 +1030,8 @@
     "name": "Sleepy Cod",
     "name_tr": "Tembel Morina Balığı",
     "stars": 2,
-    "price_min": 43,
-    "price_max": 69,
+    "price_min": 39,
+    "price_max": 64,
     "fallback_price": 68
   },
   {
@@ -1048,8 +1048,8 @@
     "name": "Tailspot Ctenopoma",
     "name_tr": "Benekli Tenopoma",
     "stars": 2,
-    "price_min": 43,
-    "price_max": 69,
+    "price_min": 39,
+    "price_max": 64,
     "fallback_price": 42
   },
   {
@@ -1057,8 +1057,8 @@
     "name": "Tambaqui",
     "name_tr": "Paku",
     "stars": 2,
-    "price_min": 43,
-    "price_max": 69,
+    "price_min": 39,
+    "price_max": 64,
     "fallback_price": 47
   },
   {
@@ -1354,8 +1354,8 @@
     "name": "Flying Fish",
     "name_tr": "Uçanbalık",
     "stars": 2,
-    "price_min": 12,
-    "price_max": 17,
+    "price_min": 21,
+    "price_max": 35,
     "fallback_price": 24
   },
   {
@@ -2047,8 +2047,8 @@
     "name": "Albino Catfish",
     "name_tr": "Albino Yayın Balığı",
     "stars": 5,
-    "price_min": 864,
-    "price_max": 1404,
+    "price_min": 778,
+    "price_max": 1264,
     "fallback_price": 1539
   },
   {
@@ -3442,8 +3442,8 @@
     "name": "Albino Alligator Gar",
     "name_tr": "Albino Timsah Balığıı",
     "stars": 5,
-    "price_min": 23040,
-    "price_max": 37440,
+    "price_min": 21312,
+    "price_max": 34632,
     "fallback_price": 28555
   },
   {
@@ -5512,8 +5512,8 @@
     "name": "African Mottled Eel",
     "name_tr": "Afrika Benekli Yılan Balığı",
     "stars": 5,
-    "price_min": 8640,
-    "price_max": 14040,
+    "price_min": 7776,
+    "price_max": 12636,
     "fallback_price": 15452
   },
   {

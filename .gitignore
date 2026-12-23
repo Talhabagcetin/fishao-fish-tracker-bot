@@ -12,6 +12,7 @@ sessions/
 debug_captures/
 data/prices_cache.json
 prices_cache.json
+bounds_cache.json
 
 # PyInstaller build outputs
 build/
